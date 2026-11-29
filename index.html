@@ -100,6 +100,16 @@
           if (w < 0) { cg.save(); cg.translate(left + ww, 0); cg.scale(-1, 1); cg.drawImage(tile, i * sw, 0, sw, tile.height, 0, top, ww, ht); cg.restore() }
           else cg.drawImage(tile, i * sw, 0, sw, tile.height, left, top, ww, ht)
         }
+        cg.save(); cg.globalCompositeOperation = "source-atop"
+        var cx = CV / 2 + Math.sin(rad * 2) * CV * .34, gl = cg.createLinearGradient(cx - 34, 0, cx + 34, 0)
+        gl.addColorStop(0, "rgba(255,255,255,0)"); gl.addColorStop(.5, "rgba(255,255,255," + (.55 * (1 - Math.abs(ct) * .35)).toFixed(2) + ")"); gl.addColorStop(1, "rgba(255,255,255,0)")
+        cg.fillStyle = gl; cg.fillRect(0, 0, CV, CV)
+        var c2 = CV / 2 + Math.sin(rad * 2 + 2.2) * CV * .3, g2 = cg.createLinearGradient(c2 - 9, 0, c2 + 9, 0)
+        g2.addColorStop(0, "rgba(255,255,255,0)"); g2.addColorStop(.5, "rgba(255,255,255," + (.7 * (1 - Math.abs(ct) * .3)).toFixed(2) + ")"); g2.addColorStop(1, "rgba(255,255,255,0)")
+        cg.fillStyle = g2; cg.fillRect(0, 0, CV, CV)
+        var ed = Math.pow(1 - Math.abs(ct), 2), eg = cg.createLinearGradient(0, 0, CV, CV)
+        eg.addColorStop(0, "rgba(255,255,255," + (.7 * ed).toFixed(2) + ")"); eg.addColorStop(.5, "rgba(255,255,255,0)"); eg.addColorStop(1, "rgba(255,255,255," + (.25 * ed).toFixed(2) + ")")
+        cg.fillStyle = eg; cg.fillRect(0, 0, CV, CV); cg.restore()
       }
       function accent() {
         var c = ""; try { c = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() } catch (e) {}
@@ -107,21 +117,27 @@
       }
       var logoImg = new Image(); logoImg.src = "logo-mask.png?v=58"
       function paint() {
-        var c = document.createElement("canvas"), W = SZ * 3; c.width = c.height = W
-        var g = c.getContext("2d"), r = W * 0.27
-        function rr() { g.beginPath(); g.moveTo(r, 0); g.arcTo(W, 0, W, W, r); g.arcTo(W, W, 0, W, r); g.arcTo(0, W, 0, 0, r); g.arcTo(0, 0, W, 0, r); g.closePath() }
-        rr(); var gr = g.createLinearGradient(0, 0, W, W)
-        gr.addColorStop(0, dark ? "rgba(255,255,255,.30)" : "rgba(255,255,255,.78)"); gr.addColorStop(.5, dark ? "rgba(255,255,255,.10)" : "rgba(255,255,255,.42)"); gr.addColorStop(1, dark ? "rgba(255,255,255,.22)" : "rgba(255,255,255,.66)")
-        g.fillStyle = gr; g.fill()
-        g.save(); rr(); g.clip()
-        var sg = g.createLinearGradient(0, 0, 0, W * .55); sg.addColorStop(0, "rgba(255,255,255,.55)"); sg.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = sg; g.fillRect(0, 0, W, W * .55)
-        g.restore()
-        rr(); g.lineWidth = 5; g.strokeStyle = dark ? "rgba(255,255,255,.35)" : "rgba(255,255,255,.95)"; g.stroke()
+        var W = SZ * 3, c = document.createElement("canvas"); c.width = c.height = W
+        var g = c.getContext("2d")
         if (logoImg.complete && logoImg.naturalWidth) {
-          var t = document.createElement("canvas"); t.width = t.height = W * .62
-          var tg = t.getContext("2d"); tg.drawImage(logoImg, 0, 0, t.width, t.height); tg.globalCompositeOperation = "source-in"; tg.fillStyle = accent(); tg.fillRect(0, 0, t.width, t.height)
-          g.shadowColor = "rgba(0,0,0,.22)"; g.shadowBlur = 14; g.shadowOffsetY = 4
-          g.drawImage(t, (W - t.width) / 2, (W - t.height) / 2)
+          var L = Math.round(W * .94), o = (W - L) / 2
+          function mk() { var m = document.createElement("canvas"); m.width = m.height = W; var x = m.getContext("2d"); x.drawImage(logoImg, o, o, L, L); x.globalCompositeOperation = "source-in"; return [m, x] }
+          var b = mk(), m = b[0], x = b[1]
+          var gr = x.createLinearGradient(0, 0, W, W)
+          gr.addColorStop(0, "rgba(255,255,255,.40)"); gr.addColorStop(.3, "rgba(255,255,255,.06)"); gr.addColorStop(.62, "rgba(255,255,255,.12)"); gr.addColorStop(1, "rgba(255,255,255,.26)")
+          x.fillStyle = gr; x.fillRect(0, 0, W, W)
+          g.shadowColor = "rgba(0,0,0,.16)"; g.shadowBlur = 8; g.shadowOffsetY = 4
+          g.drawImage(m, 0, 0); g.shadowColor = "transparent"
+          // bright lit rim (top-left) and soft dark rim (bottom-right)
+          var d = Math.max(2, W * .014)
+          var rim = document.createElement("canvas"); rim.width = rim.height = W; var rx = rim.getContext("2d")
+          rx.drawImage(m, 0, 0); rx.globalCompositeOperation = "destination-out"; rx.drawImage(m, d, d)
+          rx.globalCompositeOperation = "source-in"; rx.fillStyle = "rgba(255,255,255,.98)"; rx.fillRect(0, 0, W, W)
+          g.drawImage(rim, 0, 0)
+          var rim2 = document.createElement("canvas"); rim2.width = rim2.height = W; var r2 = rim2.getContext("2d")
+          r2.drawImage(m, 0, 0); r2.globalCompositeOperation = "destination-out"; r2.drawImage(m, -d, -d)
+          r2.globalCompositeOperation = "source-in"; r2.fillStyle = "rgba(255,255,255,.45)"; r2.fillRect(0, 0, W, W)
+          g.drawImage(rim2, 0, 0)
         }
         tile = c
       }
