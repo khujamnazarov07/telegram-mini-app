@@ -2913,11 +2913,8 @@
     if (!free && ds.todayDone) draft = target
     if (free) {
       var pc = Math.min(100, Math.floor(draft * 100 / target))
-      return '<div class="dbar dwq dfree"><div class="wqbw"><div class="wqbar"><span class="wqs a-c one"><i id="dFill" style="width:' + pc + '%"></i><em id="dEm">' + Math.min(target, draft) + "/" + fmtNum(target) + "</em></span></div></div>" +
-        '<div class="wqnums"><span class="wqg wl">' + esc(tr("needed")) + " <b>" + fmtNum(target) + "</b></span>" +
-        '<span class="wqmid"><span class="wqg">' + esc(tr("done_n")) + ' <b id="dDone">' + draft + "</b></span></span>" +
-        '<span class="wqg wr">' + esc(tr("left_n")) + ' <b id="dLeft">' + Math.max(0, target - draft) + "</b></span></div>" +
-        '<div class="wqtot"><span class="wqg">' + esc(tr("total_n")) + ' <b id="dTot">' + (ds.count || 0) + "</b></span></div></div>"
+      return '<div class="dbar dwq dfree"><div class="wqbw"><div class="wqbar"><span class="wqs a-c one"><i id="dFill" style="width:' + pc + '%"></i><em id="dEm">' + draft + "</em></span></div></div>" +
+        '<div class="wqtot"><span class="wqg">' + esc(tr("done_n")) + ' <b id="dDone">' + draft + "</b></span></div></div>"
     }
     var owed = Math.max(0, ds.owedDays || 0), td = todayStr(), cl = ds.clDate === td ? Math.max(0, ds.cl || 0) : 0, N = cl + 1 + owed, f = Math.min(target, draft), pct = Math.min(100, draft * 100 / target)
     var seg = "", chips = "", dots = "", i, lab = N <= 8
@@ -2949,7 +2946,7 @@
     var d = document.getElementById("dDone"), l = document.getElementById("dLeft")
     var tt = document.getElementById("dTot"); if (tt) tt.textContent = ds.count || 0
     if (d) d.textContent = ds.draft || 0
-    var em = document.getElementById("dEm"); if (em) em.textContent = Math.min(ds.target, ds.draft || 0) + "/" + fmtNum(ds.target)
+    var em = document.getElementById("dEm"); if (em) em.textContent = ds.mode === "free" ? (ds.draft || 0) : Math.min(ds.target, ds.draft || 0) + "/" + fmtNum(ds.target)
     if (l) l.textContent = Math.max(0, ds.target - (ds.draft || 0))
     var f = document.getElementById("dFill")
     if (f) {
