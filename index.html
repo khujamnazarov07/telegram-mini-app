@@ -62,37 +62,114 @@
       if (dark) sp.classList.add("d")
       function kill() { if (sp.parentNode) sp.parentNode.removeChild(sp) }
       var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches
-      if (rm || !em || !em.getBoundingClientRect || !(window.CSS && CSS.supports && (CSS.supports("mask-composite", "intersect") || CSS.supports("-webkit-mask-composite", "source-in")))) {
+      if (rm || !em || !em.getBoundingClientRect) {
         setTimeout(function () { sp.style.transition = "opacity .25s"; sp.style.opacity = "0"; setTimeout(kill, 280) }, 250); return
       }
-      var vw = window.innerWidth, vh = window.innerHeight, r = em.getBoundingClientRect(), p = 1
-      var x = r.left - p, y = r.top - p, w = r.width + 2 * p, h = r.height + 2 * p, rr = Math.min(w, h) * 0.26
-      var cx = r.left + r.width / 2, cy = r.top + r.height / 2, diag = Math.sqrt(vw * vw + vh * vh) + 120
-      var d = "M0 0H" + vw + "V" + vh + "H0Z M" + (x + rr) + " " + y + "H" + (x + w - rr) + "A" + rr + " " + rr + " 0 0 1 " + (x + w) + " " + (y + rr) + "V" + (y + h - rr) + "A" + rr + " " + rr + " 0 0 1 " + (x + w - rr) + " " + (y + h) + "H" + (x + rr) + "A" + rr + " " + rr + " 0 0 1 " + x + " " + (y + h - rr) + "V" + (y + rr) + "A" + rr + " " + rr + " 0 0 1 " + (x + rr) + " " + y + "Z"
-      var hole = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + vw + '" height="' + vh + '"><path fill-rule="evenodd" d="' + d + '"/></svg>') + '")'
-      var S = sp.style
-      S.webkitMaskSize = "100% 100%"; S.maskSize = "100% 100%"
-      S.webkitMaskRepeat = "no-repeat"; S.maskRepeat = "no-repeat"
-      function setMask(R) {
-        var m = R < 0 ? hole : "radial-gradient(circle at " + cx + "px " + cy + "px, transparent " + R + "px, #000 " + (R + 90) + "px), " + hole
-        S.webkitMaskImage = m; S.maskImage = m
-        S.webkitMaskComposite = "source-in"; S.maskComposite = "intersect"
-      }
-      setMask(-1)
-      var t0 = Date.now(), started = false
-      function reveal() {
-        var s0 = performance.now(), D = 380
-        function f(ts) {
-          var q = Math.min(1, (ts - s0) / D), e = 1 - Math.pow(1 - q, 2.2)
-          setMask(e * diag)
-          if (q < 1) requestAnimationFrame(f); else kill()
+      // ---- 3D glass logo loader: flips 180deg every 0.5s, paper-like edge bend ----
+      var SZ = 96, CV = 230, DPR = Math.min(2, window.devicePixelRatio || 1)
+      var stage = document.createElement("div")
+      stage.style.cssText = "position:absolute;left:50%;top:50%;width:" + SZ + "px;height:" + SZ + "px;margin:-" + SZ / 2 + "px 0 0 -" + SZ / 2 + "px;pointer-events:none;will-change:transform,opacity"
+      var cv = document.createElement("canvas"); cv.width = cv.height = Math.round(CV * DPR)
+      cv.style.cssText = "position:absolute;left:50%;top:50%;width:" + CV + "px;height:" + CV + "px;margin:-" + CV / 2 + "px 0 0 -" + CV / 2 + "px"
+      stage.appendChild(cv); sp.appendChild(stage)
+      var cg = cv.getContext("2d"), tile = null
+      var C = 128
+      function render(th, bend) {
+        if (!tile) return
+        cg.setTransform(DPR, 0, 0, DPR, 0, 0); cg.clearRect(0, 0, CV, CV)
+        var rad = th * Math.PI / 180, ct = Math.cos(rad), st = Math.sin(rad), f = 520, ds = SZ / C, sw = tile.width / C
+        var xs = [], hs = [], X = [], Z = [], k, i
+        // build the curve outward from the centre column
+        var mid = C / 2, lx = [], lz = []
+        lx[mid] = 0; lz[mid] = 0
+        var ph
+        for (k = 1; k <= mid; k++) {
+          ph = bend * Math.PI / 180 * Math.pow(k / mid, 1.6)
+          lx[mid + k] = lx[mid + k - 1] + Math.cos(ph) * ds; lz[mid + k] = lz[mid + k - 1] - Math.sin(ph) * ds
+          lx[mid - k] = lx[mid - k + 1] - Math.cos(ph) * ds; lz[mid - k] = lz[mid - k + 1] - Math.sin(ph) * ds
         }
-        requestAnimationFrame(f)
+        for (i = 0; i <= C; i++) {
+          var x0 = lx[i] !== undefined ? lx[i] : lx[C - 1] + ds * Math.cos(bend * Math.PI / 180), z0 = lz[i] !== undefined ? lz[i] : lz[C - 1]
+          var Xr = x0 * ct + z0 * st, Zr = -x0 * st + z0 * ct, sc = f / (f - Zr)
+          xs[i] = CV / 2 + Xr * sc; hs[i] = SZ * sc
+        }
+        for (i = 0; i < C; i++) {
+          var xa = Math.round(xs[i] * DPR) / DPR, xb = Math.round(xs[i + 1] * DPR) / DPR, w = xb - xa
+          if (w === 0) continue
+          var hh = (hs[i] + hs[i + 1]) / 2, left = Math.min(xa, xb), ww = Math.abs(w), top = Math.round((CV / 2 - hh / 2) * DPR) / DPR, ht = Math.round(hh * DPR) / DPR
+          if (w < 0) { cg.save(); cg.translate(left + ww, 0); cg.scale(-1, 1); cg.drawImage(tile, i * sw, 0, sw, tile.height, 0, top, ww, ht); cg.restore() }
+          else cg.drawImage(tile, i * sw, 0, sw, tile.height, left, top, ww, ht)
+        }
       }
+      function accent() {
+        var c = ""; try { c = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() } catch (e) {}
+        return c || "#1f9d6a"
+      }
+      var logoImg = new Image(); logoImg.src = "logo-mask.png?v=58"
+      function paint() {
+        var c = document.createElement("canvas"), W = SZ * 3; c.width = c.height = W
+        var g = c.getContext("2d"), r = W * 0.27
+        function rr() { g.beginPath(); g.moveTo(r, 0); g.arcTo(W, 0, W, W, r); g.arcTo(W, W, 0, W, r); g.arcTo(0, W, 0, 0, r); g.arcTo(0, 0, W, 0, r); g.closePath() }
+        rr(); var gr = g.createLinearGradient(0, 0, W, W)
+        gr.addColorStop(0, dark ? "rgba(255,255,255,.30)" : "rgba(255,255,255,.78)"); gr.addColorStop(.5, dark ? "rgba(255,255,255,.10)" : "rgba(255,255,255,.42)"); gr.addColorStop(1, dark ? "rgba(255,255,255,.22)" : "rgba(255,255,255,.66)")
+        g.fillStyle = gr; g.fill()
+        g.save(); rr(); g.clip()
+        var sg = g.createLinearGradient(0, 0, 0, W * .55); sg.addColorStop(0, "rgba(255,255,255,.55)"); sg.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = sg; g.fillRect(0, 0, W, W * .55)
+        g.restore()
+        rr(); g.lineWidth = 5; g.strokeStyle = dark ? "rgba(255,255,255,.35)" : "rgba(255,255,255,.95)"; g.stroke()
+        if (logoImg.complete && logoImg.naturalWidth) {
+          var t = document.createElement("canvas"); t.width = t.height = W * .62
+          var tg = t.getContext("2d"); tg.drawImage(logoImg, 0, 0, t.width, t.height); tg.globalCompositeOperation = "source-in"; tg.fillStyle = accent(); tg.fillRect(0, 0, t.width, t.height)
+          g.shadowColor = "rgba(0,0,0,.22)"; g.shadowBlur = 14; g.shadowOffsetY = 4
+          g.drawImage(t, (W - t.width) / 2, (W - t.height) / 2)
+        }
+        tile = c
+      }
+      paint(); logoImg.onload = paint
+      function ease(p) { return p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2 }
+      function dease(p) { return p < .5 ? 12 * p * p : 3 * Math.pow(-2 * p + 2, 2) }
+      var th = 0, bend = 0, mode = "spin", t0 = performance.now(), fin = null, fly = null
+      function apply() { render(th, bend) }
+      function frame(ts) {
+        if (!sp.parentNode) return
+        if (mode === "spin") {
+          var el = ts - t0, n = Math.floor(el / 500), p = (el % 500) / 500
+          th = n * 180 + ease(p) * 180; bend = 46 * dease(p) / 3
+        } else if (mode === "land") {
+          var q = Math.min(1, (ts - fin.s) / fin.d), e = ease(q)
+          th = fin.a + (fin.b - fin.a) * e; bend = 40 * dease(q) / 3 * (fin.d > 400 ? 1 : .7)
+          if (q >= 1) { th = fin.b; bend = 0; startFly(ts) }
+        } else if (mode === "fly") {
+          var q2 = Math.min(1, (ts - fly.s) / fly.d), e2 = q2 < .5 ? 2 * q2 * q2 : 1 - Math.pow(-2 * q2 + 2, 2) / 2
+          var sc = 1 + (fly.k - 1) * e2
+          stage.style.transform = "translate(" + (fly.dx * e2).toFixed(1) + "px," + (fly.dy * e2).toFixed(1) + "px) scale(" + sc.toFixed(3) + ")"
+          bend = 16 * Math.sin(Math.PI * q2); th = fin.b + 0
+          sp.style.opacity = String(Math.max(0, 1 - e2 * 1.25))
+          if (q2 > .82) stage.style.opacity = String(Math.max(0, 1 - (q2 - .82) / .18))
+          if (q2 >= 1) { kill(); return }
+        }
+        apply(); requestAnimationFrame(frame)
+      }
+      function startFly(ts) {
+        var r = em.getBoundingClientRect(), sr = stage.getBoundingClientRect()
+        var ccx = sr.left + sr.width / 2, ccy = sr.top + sr.height / 2
+        fly = { s: ts, d: 560, dx: r.left + r.width / 2 - ccx, dy: r.top + r.height / 2 - ccy, k: r.width / SZ }
+        sp.style.transition = "none"; sp.style.webkitMaskImage = "none"; sp.style.maskImage = "none"
+        mode = "fly"
+      }
+      function finish() {
+        paint()
+        var a = th, b = Math.ceil(a / 360) * 360
+        if (b - a < 70) b += 360
+        fin = { s: performance.now(), d: Math.min(1000, Math.max(380, (b - a) / 180 * 500)), a: a, b: b }
+        mode = "land"
+      }
+      requestAnimationFrame(frame)
+      var tstart = Date.now(), started = false
       function tick() {
         if (started) return
-        var el = Date.now() - t0
-        if ((window.__asmoReady && el >= 120) || el >= 900) { started = true; reveal() } else setTimeout(tick, 30)
+        var el = Date.now() - tstart
+        if ((window.__asmoReady && el >= 1000) || el >= 4000) { started = true; finish() } else setTimeout(tick, 30)
       }
       tick()
     })()
@@ -101,6 +178,6 @@
   <script src="data.js" defer></script>
   <script src="waq.js?v=3" defer></script>
   <script src="borders.js?v=1" defer></script>
-  <script src="app.js?v=241" defer></script>
+  <script src="app.js?v=243" defer></script>
 </body>
 </html>
