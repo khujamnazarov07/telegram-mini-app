@@ -2888,6 +2888,7 @@
   }
   function dBarHtml(ds, target, draft) {
     var free = ds.mode === "free"
+    if (!free && ds.todayDone) draft = target
     if (free) {
       var pc = Math.min(100, Math.floor(draft * 100 / target))
       return '<div class="dbar"><div class="dnums"><b>' + fmtNum(target) + '</b><b id="dDone">' + draft + '</b><b id="dLeft">' + Math.max(0, target - draft) + "</b></div>" +
@@ -2895,28 +2896,30 @@
         '<div class="dcap"><span>' + esc(tr("needed")) + "</span><span>" + esc(tr("done_n")) + "</span><span>" + esc(tr("left_n")) + "</span></div>" +
         '<div class="dtot"><span>' + esc(tr("total_n")) + ': </span><b id="dTot">' + (ds.count || 0) + "</b></div></div>"
     }
-    var owed = Math.max(0, ds.owedDays || 0), N = 1 + owed, td = todayStr(), f = Math.min(target, draft), pct = Math.min(100, draft * 100 / target)
+    var owed = Math.max(0, ds.owedDays || 0), td = todayStr(), cl = ds.clDate === td ? Math.max(0, ds.cl || 0) : 0, N = cl + 1 + owed, f = Math.min(target, draft), pct = Math.min(100, draft * 100 / target)
     var seg = "", chips = "", dots = "", i, lab = N <= 8
+    function al(i, n) { return n === 1 ? "c" : i === 0 ? "l" : i === n - 1 ? "r" : "c" }
+    function dch(h, a) { return h.replace('<span class="wqchip">', '<span class="wqdw a-' + a + '"><span class="wqchip">').replace("</span></div>", '</span><i class="wqdt"></i></span></div>') }
     if (N <= 24) {
+      var done = !!ds.todayDone
       for (i = 0; i < N; i++) {
-        var last = i === N - 1
-        seg += '<span class="wqs' + (last && f >= target ? " full" : "") + '"><i' + (last ? ' id="dFill"' : "") + ' style="width:' + (last ? pct : 0) + '%"></i>' + (lab ? "<em" + (last ? ' id="dEm"' : "") + ">" + (last ? f : 0) + "/" + fmtNum(target) + "</em>" : "") + "</span>"
-        chips += '<div class="wqcw' + (last && f >= target ? " ok" : "") + '">' + wqChip(last ? "" : dayAdd(td, -(N - 1 - i)), last) + "</div>"
+        var last = i === N - 1, act = i === cl, fullS = i < cl || (act && (done || f >= target))
+        seg += '<span class="wqs a-' + al(i, N) + (fullS ? " full" : "") + '"><i' + (act ? ' id="dFill"' : "") + ' style="width:' + (fullS ? 100 : act ? pct : 0) + '%"></i>' + (lab ? "<em" + (act ? ' id="dEm"' : "") + ">" + (fullS ? fmtNum(target) : act ? f : 0) + "/" + fmtNum(target) + "</em>" : "") + "</span>"
+        chips += '<div class="wqcw' + (fullS ? " ok" : "") + '">' + dch(wqChip(last ? "" : dayAdd(td, -(N - 1 - i)), last), al(i, N)) + "</div>"
         dots += "<i></i>"
       }
     } else {
-      seg = '<span class="wqs one"><i id="dFill" style="width:' + pct + '%"></i></span>'
-      chips = '<div class="wqcw">' + wqChip(dayAdd(td, -owed), false) + '</div><div class="wqcw"><div class="wqdc"><span class="wqchip">' + N + " " + esc(tr("waq_dw")) + '</span></div></div><div class="wqcw">' + wqChip("", true) + "</div>"
+      seg = '<span class="wqs a-c one"><i id="dFill" style="width:' + pct + '%"></i></span>'
+      chips = '<div class="wqcw">' + dch(wqChip(dayAdd(td, -owed), false), "l") + '</div><div class="wqcw">' + dch('<div class="wqdc"><span class="wqchip">' + N + " " + esc(tr("waq_dw")) + "</span></div>", "c") + '</div><div class="wqcw">' + dch(wqChip("", true), "r") + "</div>"
       dots = "<i></i><i></i><i></i>"
     }
     var ncol = N <= 24 ? N : 3
     return '<div class="dbar dwq"><div class="wqdates" style="--n:' + ncol + '">' + chips + "</div>" +
-      '<div class="wqdots" style="--n:' + ncol + '">' + dots + "</div>" +
       '<div class="wqbw"><div class="wqbar">' + seg + "</div></div>" +
-      '<div class="wqnums"><span class="wqg">' + esc(tr("needed")) + " <b>" + fmtNum(target) + "</b></span>" +
-      '<span class="wqg">' + esc(tr("done_n")) + ' <b id="dDone">' + draft + "</b></span>" +
-      (owed ? '<span class="wqg">' + esc(tr("waq_debt")) + " <b>" + owed + " " + esc(tr("waq_dw")) + "</b></span>" : "") +
-      '<span class="wqg">' + esc(tr("left_n")) + ' <b id="dLeft">' + Math.max(0, target - draft) + "</b></span></div></div>"
+      '<div class="wqnums"><span class="wqg wl">' + esc(tr("needed")) + " <b>" + fmtNum(target) + "</b></span>" +
+      '<span class="wqmid"><span class="wqg">' + esc(tr("done_n")) + ' <b id="dDone">' + draft + "</b></span>" +
+      (owed ? '<span class="wqg">' + esc(tr("waq_debt")) + " <b>" + owed + " " + esc(tr("waq_dw")) + "</b></span>" : "") + "</span>" +
+      '<span class="wqg wr">' + esc(tr("left_n")) + ' <b id="dLeft">' + Math.max(0, target - draft) + "</b></span></div></div>"
   }
   function hgStats(full) {
     var ds = S.daily
@@ -3086,7 +3089,7 @@
     var tbv = S.dview === "tb"
     h += '<div id="hgwrap" class="hgwrap"><div id="hgstage" class="hgstage' + (tbv ? " tbs" : "") + '">' + (tbv ? tbHtml(ds) : hgBg() + '<div id="hgbox" class="hgbox' + (ds.mode === "free" ? " free" : "") + '">' + hgSvg(hgShown) + "</div>")
     if (ds.todayDone) h += '<div class="done center">' + esc(tr(["cong", "cong2", "cong3", "cong4"][new Date().getDate() % 4])) + "</div>"
-    else if (!tbv) h += dBarHtml(ds, target, draft)
+    if (!tbv) h += dBarHtml(ds, target, draft)
     h += "</div></div>"
     h += ds.todayDone ? '<button class="tap-round off" disabled>✓</button>' : '<div class="tapzone"><i class="tb b1"></i><i class="tb b2"></i><i class="tb b3"></i><button class="tap-round" data-act="tap" aria-label="+">' + (ic("add") + (step > 1 ? '<b class="stp">' + step + "</b>" : "")) + "</button></div>"
     return h + "</div>"
@@ -5788,7 +5791,7 @@
         ds.draft -= ds.target
         cycles++
         if (ds.mode === "free") continue
-        if (ds.owedDays > 0) ds.owedDays--; else ds.todayDone = true
+        if (ds.owedDays > 0) { ds.owedDays--; if (ds.clDate !== todayStr()) { ds.clDate = todayStr(); ds.cl = 0 } ds.cl = (ds.cl || 0) + 1 } else ds.todayDone = true
       }
       if (ds.mode === "free" && ds.gdTarget > 0) {
         var gtd = todayStr()
