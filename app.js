@@ -1317,6 +1317,7 @@
   function petDragStep(dt) {
     var f = PET, d = f.drag, W = window.innerWidth, sec = Math.floor(f.t / 250)
     f.t += dt
+    if (d.canc && Date.now() - d.lt > 600) { document.dispatchEvent(new Event("pointerup")); return }
     var nt = petNavTop(), px = d.x - 52, py = d.y - 62
     d.over = d.y > nt - 14
     if (py + 50 > nt + 1) py = nt - 49
@@ -1330,37 +1331,27 @@
     f.el.style.clipPath = "none"
   }
   function petBindDrag(el) {
-    var tm = null, sx = 0, sy = 0, pid = null
-    el.addEventListener("contextmenu", function (e) { e.preventDefault() }); el.addEventListener("dragstart", function (e) { e.preventDefault() }); el.addEventListener("touchstart", function (e) { if (PET.drag) e.preventDefault() }, { passive: false }); el.addEventListener("touchmove", function (e) { if (PET.drag) e.preventDefault() }, { passive: false })
-    el.addEventListener("pointerdown", function (e) {
-      if (PET.drag || (e.pointerType === "mouse" && e.button !== 0)) return
-      sx = e.clientX; sy = e.clientY; pid = e.pointerId
-      clearTimeout(tm)
-      tm = setTimeout(function () {
-        tm = null
-        petRelease(); PET.act = "grab"; PET.at = 0; PET.dur = 1e9; PET.bubT = 0; petBub("")
-        PET.drag = { x: sx, y: sy, vx: 0, th: -22, w: 0, lx: sx, lt: Date.now(), px: 0, py: 0, over: false }
-        PET.noClick = true
-        el.style.bottom = "auto"; el.style.top = "0"; el.classList.add("grab")
-        try { el.setPointerCapture(pid) } catch (e2) {}
-        try { tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes() } catch (e4) {}
-        haptic("medium")
-      }, 320)
-    })
-    el.addEventListener("pointermove", function (e) {
-      var d = PET.drag
-      if (!d) { if (tm && Math.hypot(e.clientX - sx, e.clientY - sy) > 18) { clearTimeout(tm); tm = null } return }
-      e.preventDefault()
-      var n = Date.now(), dtm = Math.max(8, n - d.lt)
-      d.vx = d.vx * .6 + ((e.clientX - d.lx) / dtm * 1000) * .4; d.lx = e.clientX; d.lt = n
-      d.x = e.clientX; d.y = e.clientY
-    })
-    function up() {
-      clearTimeout(tm); tm = null
+    var tm = null, sx = 0, sy = 0, ptype = "", dn = 0
+    function noSwipe(on) { try { if (tg) { if (on && tg.disableVerticalSwipes) tg.disableVerticalSwipes(); else if (!on && tg.enableVerticalSwipes) tg.enableVerticalSwipes() } } catch (e) {} }
+    function mv(e) {
       var d = PET.drag
       if (!d) return
+      if (e.cancelable) e.preventDefault()
+      var n = Date.now(), dtm = Math.max(8, n - d.lt)
+      d.vx = d.vx * .6 + ((e.clientX - d.lx) / dtm * 1000) * .4; d.lx = e.clientX; d.lt = n; d.canc = 0
+      d.x = e.clientX; d.y = e.clientY
+    }
+    function up() {
+      clearTimeout(tm); tm = null
+      document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", cn)
+      var d = PET.drag
+      noSwipe(false)
+      if (!d) {
+        if (dn && ptype !== "mouse") { dn = 0; haptic("light"); petGo("hit", 2400); petBub(tr("pet_ay"), 1100) }
+        dn = 0
+        return
+      }
       PET.drag = null
-      try { tg && tg.enableVerticalSwipes && tg.enableVerticalSwipes() } catch (e5) {}
       el.classList.remove("grab"); el.style.top = ""; el.style.transformOrigin = ""; el.style.clipPath = ""
       PET.bt2 = 0
       var nt = petNavTop(), W = window.innerWidth, restTop = nt - 51
@@ -1370,14 +1361,37 @@
       var pb = document.querySelector('[data-act="namesToggle"]')
       if (pb && pb.offsetParent) {
         var r = pb.getBoundingClientRect()
-        if (r.width && PET.x > r.left + 6 && PET.x < r.right - 6 && d.py + 50 <= r.top + 10 && r.top > 60 && r.top < nt - 60) { PET.tgt = nt - 1 - r.top; PET.soft = 0 }
+        if (r.width && PET.x > r.left + 6 && PET.x < r.right - 6 && d.py + 50 <= r.top + 10 && r.top > 60 && r.top < nt - 60) PET.tgt = nt - 1 - r.top
       }
       PET.toy = 0
       if (PET.oy < 4 && !PET.tgt) { PET.oy = 0; petGo("idle", 1500); return }
       petGo("fall", 1e9)
       PET.rest = PET.t + 4000
     }
-    el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); el.addEventListener("lostpointercapture", up)
+    function cn() { if (PET.drag) PET.drag.canc = 1; else up() }
+    el.addEventListener("contextmenu", function (e) { e.preventDefault() })
+    el.addEventListener("dragstart", function (e) { e.preventDefault() })
+    el.addEventListener("touchstart", function (e) { if (e.cancelable) e.preventDefault() }, { passive: false })
+    el.addEventListener("pointerdown", function (e) {
+      if (PET.drag || (e.pointerType === "mouse" && e.button !== 0)) return
+      sx = e.clientX; sy = e.clientY; ptype = e.pointerType; dn = 1
+      noSwipe(true)
+      document.addEventListener("pointermove", pm); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", cn)
+      clearTimeout(tm)
+      tm = setTimeout(function () {
+        tm = null; dn = 0
+        petRelease(); PET.act = "grab"; PET.at = 0; PET.dur = 1e9; petBub("")
+        PET.drag = { x: sx, y: sy, vx: 0, th: -22, w: 0, lx: sx, lt: Date.now(), px: 0, py: 0, over: false, canc: 0 }
+        PET.noClick = true
+        el.style.bottom = "auto"; el.style.top = "0"; el.classList.add("grab")
+        petDragStep(0)
+        haptic("medium")
+      }, 300)
+    })
+    function pm(e) {
+      if (PET.drag) { mv(e); return }
+      if (tm && Math.hypot(e.clientX - sx, e.clientY - sy) > 22) { clearTimeout(tm); tm = null; dn = 0; up() }
+    }
   }
   function petApply() {
     var on = petOn()
@@ -2899,10 +2913,11 @@
     if (!free && ds.todayDone) draft = target
     if (free) {
       var pc = Math.min(100, Math.floor(draft * 100 / target))
-      return '<div class="dbar"><div class="dnums"><b>' + fmtNum(target) + '</b><b id="dDone">' + draft + '</b><b id="dLeft">' + Math.max(0, target - draft) + "</b></div>" +
-        '<div class="dtrack"><i id="dFill" style="width:' + pc + '%"></i></div>' +
-        '<div class="dcap"><span>' + esc(tr("needed")) + "</span><span>" + esc(tr("done_n")) + "</span><span>" + esc(tr("left_n")) + "</span></div>" +
-        '<div class="dtot"><span>' + esc(tr("total_n")) + ': </span><b id="dTot">' + (ds.count || 0) + "</b></div></div>"
+      return '<div class="dbar dwq dfree"><div class="wqbw"><div class="wqbar"><span class="wqs a-c one"><i id="dFill" style="width:' + pc + '%"></i><em id="dEm">' + Math.min(target, draft) + "/" + fmtNum(target) + "</em></span></div></div>" +
+        '<div class="wqnums"><span class="wqg wl">' + esc(tr("needed")) + " <b>" + fmtNum(target) + "</b></span>" +
+        '<span class="wqmid"><span class="wqg">' + esc(tr("done_n")) + ' <b id="dDone">' + draft + "</b></span></span>" +
+        '<span class="wqg wr">' + esc(tr("left_n")) + ' <b id="dLeft">' + Math.max(0, target - draft) + "</b></span></div>" +
+        '<div class="wqtot"><span class="wqg">' + esc(tr("total_n")) + ' <b id="dTot">' + (ds.count || 0) + "</b></span></div></div>"
     }
     var owed = Math.max(0, ds.owedDays || 0), td = todayStr(), cl = ds.clDate === td ? Math.max(0, ds.cl || 0) : 0, N = cl + 1 + owed, f = Math.min(target, draft), pct = Math.min(100, draft * 100 / target)
     var seg = "", chips = "", dots = "", i, lab = N <= 8
