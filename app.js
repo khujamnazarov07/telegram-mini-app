@@ -2914,11 +2914,11 @@
       dots = "<i></i><i></i><i></i>"
     }
     var ncol = N <= 24 ? N : 3
-    return '<div class="dbar dwq"><div class="wqdates" style="--n:' + ncol + '">' + chips + "</div>" +
+    return (owed ? '<span class="wqg wqdebt">' + esc(tr("waq_debt")) + " <b>" + owed + " " + esc(tr("waq_dw")) + "</b></span>" : "") + '<div class="dbar dwq"><div class="wqdates" style="--n:' + ncol + '">' + chips + "</div>" +
       '<div class="wqbw"><div class="wqbar">' + seg + "</div></div>" +
       '<div class="wqnums"><span class="wqg wl">' + esc(tr("needed")) + " <b>" + fmtNum(target) + "</b></span>" +
       '<span class="wqmid"><span class="wqg">' + esc(tr("done_n")) + ' <b id="dDone">' + draft + "</b></span>" +
-      (owed ? '<span class="wqg">' + esc(tr("waq_debt")) + " <b>" + owed + " " + esc(tr("waq_dw")) + "</b></span>" : "") + "</span>" +
+"</span>" +
       '<span class="wqg wr">' + esc(tr("left_n")) + ' <b id="dLeft">' + Math.max(0, target - draft) + "</b></span></div></div>"
   }
   function hgStats(full) {
