@@ -1101,7 +1101,7 @@
         f.vy = 0
       }
     }
-    else if (a === "landed") { f.face = "dizzy"; f.la = "droop"; f.ra = "droop"; f.toy = 0; f.jy = f.at < 140 ? -3 : 0; if (f.at < 60) petBub(tr("pet_dz"), 2400) }
+    else if (a === "landed") { f.face = "dizzy"; f.la = "droop"; f.ra = "droop"; f.toy = 0; f.gaze = [-1, 0, 1, 0][Math.floor(f.at / 420) % 4]; f.jy = f.at < 140 ? -3 : 0; if (f.at < 60) petBub(tr("pet_dz"), 2400) }
     else if (a === "perch") {
       f.toy = f.tgt; f.oy = f.tgt; f.la = "down"; f.ra = "down"
       if (f.at < 1100) { f.face = "down"; f.gaze = 0 }
@@ -1274,7 +1274,7 @@
       pP(2, 5 + ty % 3, "#7dd3fc"); pP(10, 5 + (ty + 1) % 3, "#7dd3fc")
       if (f.t % 2400 < 1200) { pP(1, 5 + (ty + 2) % 3, "#bae6fd"); pP(11, 5 + (ty + 2) % 3, "#bae6fd") }
     }
-    var tilt = f.act === "landed" ? 1080 * (1 - Math.pow(1 - Math.min(1, f.at / f.dur), 3)) : fc === "up" ? -10 : f.act === "think" ? 7 : PET.sad ? -3 : (f.act === "walk" || f.act === "snow") ? 3 * f.gaze : f.act === "dance" ? (Math.floor(f.t / 250) % 2 ? 6 : -6) : 0
+    var tilt = f.act === "landed" ? Math.sin(f.at / 300) * 9 * (1 - Math.min(1, f.at / f.dur)) : fc === "up" ? -10 : f.act === "think" ? 7 : PET.sad ? -3 : (f.act === "walk" || f.act === "snow") ? 3 * f.gaze : f.act === "dance" ? (Math.floor(f.t / 250) % 2 ? 6 : -6) : 0
     PET.head.style.transform = "translateY(" + (f.by ? 1.5 : 0) + "px) rotate(" + tilt + "deg)"
     var la = PANG[f.la] == null ? 8 : PANG[f.la], ra = PANG[f.ra] == null ? 8 : PANG[f.ra]
     PET.al.style.transform = "rotate(" + la + "deg)"; PET.ar.style.transform = "rotate(" + (-ra) + "deg)"
@@ -1323,7 +1323,7 @@
   }
   function petBindDrag(el) {
     var tm = null, sx = 0, sy = 0, pid = null
-    el.addEventListener("contextmenu", function (e) { e.preventDefault() })
+    el.addEventListener("contextmenu", function (e) { e.preventDefault() }); el.addEventListener("dragstart", function (e) { e.preventDefault() }); el.addEventListener("touchstart", function (e) { if (PET.drag) e.preventDefault() }, { passive: false }); el.addEventListener("touchmove", function (e) { if (PET.drag) e.preventDefault() }, { passive: false })
     el.addEventListener("pointerdown", function (e) {
       if (PET.drag || (e.pointerType === "mouse" && e.button !== 0)) return
       sx = e.clientX; sy = e.clientY; pid = e.pointerId
@@ -1335,6 +1335,7 @@
         PET.noClick = true
         el.style.bottom = "auto"; el.style.top = "0"; el.classList.add("grab")
         try { el.setPointerCapture(pid) } catch (e2) {}
+        try { tg && tg.disableVerticalSwipes && tg.disableVerticalSwipes() } catch (e4) {}
         haptic("medium")
       }, 320)
     })
@@ -1351,6 +1352,7 @@
       var d = PET.drag
       if (!d) return
       PET.drag = null
+      try { tg && tg.enableVerticalSwipes && tg.enableVerticalSwipes() } catch (e5) {}
       el.classList.remove("grab"); el.style.top = ""; el.style.transformOrigin = ""; el.style.clipPath = ""
       PET.bt2 = 0
       var nt = petNavTop(), W = window.innerWidth, restTop = nt - 51
@@ -3411,7 +3413,7 @@
   }
   function hStart() {
     if (!hMore()) return
-    if (U.more === "help") { chatPaint(true) ; if (document.getElementById("hlist")) hListPaint() }
+    if (U.more === "help") { chatPaint(true); chStagePaint(); if (document.getElementById("hlist")) hListPaint() }
     else notifPaint()
     hSync(U.more === "help" && (!HCH.admin || !!U.hcUid))
   }
@@ -3468,6 +3470,9 @@
     var t = e.target
     if (t && t.id === "chatTx") { var p = document.getElementById("chPh"); if (p) p.classList.toggle("hid", !!t.value) }
   })
+  function chBack() { if (U.hfile) { chStagePaint(); setTimeout(chStagePaint, 350); setTimeout(chStagePaint, 1000) } }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) chBack() })
+  window.addEventListener("focus", chBack)
   document.addEventListener("change", function (e) {
     var t = e.target
     if (t && t.id === "chFile" && t.files && t.files[0]) {
