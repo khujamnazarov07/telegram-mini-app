@@ -595,10 +595,18 @@
     navEl.addEventListener("click", function (e) { if (Date.now() - navDone < 400) { e.stopPropagation(); e.preventDefault() } }, true)
   }
   setTimeout(function () { navDragInit() }, 0)
+  function moreN() { return (HCH.n || 0) + (S.nv !== 1 ? 2 : 0) + (typeof bcUnseen === "function" ? bcUnseen() : 0) }
+  function navBdg() {
+    var b = navEl && navEl.querySelector('[data-v="more"]'); if (!b) return
+    var n = moreN()
+    b.classList.toggle("hasn", n > 0)
+    if (n > 0) b.setAttribute("data-n", n > 99 ? "99+" : String(n)); else b.removeAttribute("data-n")
+  }
+  setInterval(navBdg, 1500)
   function renderNav() {
     var h = ""
     for (var i = 0; i < NAVS.length; i++) {
-      h += '<button data-act="tab" data-v="' + NAVS[i][0] + '" aria-label="' + esc(tr(NAVS[i][2])) + '" class="' + (U.tab === NAVS[i][0] && !U.detail ? "on" : "") + (NAVS[i][0] === "more" && HCH.n > 0 ? " hasn" : "") + '">' + ic(NAVS[i][1], "ic") + '<span>' + esc(tr(NAVS[i][2])) + "</span></button>"
+      h += '<button data-act="tab" data-v="' + NAVS[i][0] + '" aria-label="' + esc(tr(NAVS[i][2])) + '" class="' + (U.tab === NAVS[i][0] && !U.detail ? "on" : "") + (NAVS[i][0] === "more" && moreN() > 0 ? " hasn" : "") + '"' + (NAVS[i][0] === "more" && moreN() > 0 ? ' data-n="' + (moreN() > 99 ? "99+" : moreN()) + '"' : "") + '>' + ic(NAVS[i][1], "ic") + '<span>' + esc(tr(NAVS[i][2])) + "</span></button>"
     }
     navEl.innerHTML = h
     navEl.className = "nav" + (U.detail ? " hidden" : "")
@@ -3245,8 +3253,7 @@
   function hSetBadge(n) {
     if (n === HCH.n) return
     HCH.n = n
-    var b = navEl && navEl.querySelector('[data-v="more"]')
-    if (b) b.classList.toggle("hasn", n > 0)
+    navBdg()
     if (U.tab === "more" && U.more === "menu") render()
   }
   function hBadge() {
