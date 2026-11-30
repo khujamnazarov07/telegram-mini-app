@@ -76,7 +76,108 @@
       var C = 128
       var NL = 20, sil = [], wk = document.createElement("canvas"), wg = wk.getContext("2d")
       wk.width = wk.height = CV * DPR
+      var glc = document.createElement("canvas"), gl = null, glP = null, glN = 0, glU = {}, glBuf = null, glTried = false
+      var VS = "attribute vec3 aP;attribute vec3 aN;uniform float uTh,uBend,uSc,uF;varying vec3 vN;varying vec3 vP;"
+        + "void main(){vec3 p=aP;float xn=p.x*2.1;float sg=xn<0.?-1.:1.;float ax=abs(xn);p.z-=uBend*pow(ax,1.6)*.30;"
+        + "float sl=-uBend*1.6*pow(ax,.6)*sg*.30*2.1;vec3 n=aN;n.x-=sl*n.z;n=normalize(n);"
+        + "float c=cos(uTh),s=sin(uTh);vec3 q=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c);vN=vec3(n.x*c+n.z*s,n.y,-n.x*s+n.z*c);vP=q;"
+        + "float k=uF/(uF-q.z);gl_Position=vec4(q.xy*k*uSc,0.,1.);}"
+      var FS = "precision highp float;varying vec3 vN;varying vec3 vP;uniform float uTh,uK;"
+        + "float bx(vec2 p,vec2 c,vec2 h,float f){vec2 d=abs(p-c)-h;return 1.-smoothstep(-f,f,max(d.x,d.y));}"
+        + "vec3 env(vec3 d){float y=d.y*.5+.5;vec3 b=mix(vec3(.16,.16,.17),vec3(.55,.55,.57),y);"
+        + "float a=bx(d.xy,vec2(-.55,.5),vec2(.28,.2),.08)*3.4;float b2=bx(d.xy,vec2(.62,-.28),vec2(.12,.34),.06)*2.4;"
+        + "float c=bx(d.xy,vec2(.05,.88),vec2(.55,.05),.05)*2.2;float e=bx(d.xy,vec2(.1,-.82),vec2(.6,.04),.05)*1.2;"
+        + "float f=pow(max(dot(d,normalize(vec3(-.5,.55,.7))),0.),90.)*3.;"
+        + "float up=step(-.2,d.z);return (b+vec3(a+b2+c+e+f))*mix(.35,1.,up);}"
+        + "void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec3 V=vec3(0.,0.,1.);float nv=clamp(dot(N,V),0.,1.);"
+        + "float F=.05+.95*pow(1.-nv,4.);vec3 R=reflect(-V,N);vec3 rf=env(R);"
+        + "vec3 t1=refract(-V,N,1./1.46),t2=refract(-V,N,1./1.5),t3=refract(-V,N,1./1.54);"
+        + "vec3 tr=vec3(env(t1).r,env(t2).g,env(t3).b);"
+        + "float edge=1.-nv;vec3 col=rf*(F*1.3+.08)+tr*(.4+edge*.6);"
+        + "float a=clamp(.2+F*1.1+edge*.5+dot(rf,vec3(.33))*.08,0.,.96);"
+        + "col=min(col,vec3(1.3));gl_FragColor=vec4(min(col,vec3(1.)),a)*uK;}"
+      function shd(t, src) { var s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s }
+      function blur(a, n, r, passes) {
+        var t = new Float32Array(n * n), p, i, j, k, s, w = 2 * r + 1
+        for (p = 0; p < passes; p++) {
+          for (j = 0; j < n; j++) for (i = 0; i < n; i++) { s = 0; for (k = -r; k <= r; k++) s += a[j * n + Math.min(n - 1, Math.max(0, i + k))]; t[j * n + i] = s / w }
+          for (j = 0; j < n; j++) for (i = 0; i < n; i++) { s = 0; for (k = -r; k <= r; k++) s += t[Math.min(n - 1, Math.max(0, j + k)) * n + i]; a[j * n + i] = s / w }
+        }
+        return a
+      }
+      function buildGL() {
+        glTried = true; 
+        try {
+          var N = 320, cv0 = document.createElement("canvas"); cv0.width = cv0.height = N
+          var x0 = cv0.getContext("2d"); x0.drawImage(logoImg, 0, 0, N, N)
+          var d = x0.getImageData(0, 0, N, N).data, A = new Float32Array(N * N), i, j
+          for (i = 0; i < N * N; i++) A[i] = d[i * 4 + 3] / 255
+          var C = blur(new Float32Array(A), N, 1, 1), Wf = blur(new Float32Array(A), N, 3, 2)
+          var gx = new Float32Array(N * N), gy = new Float32Array(N * N)
+          for (j = 1; j < N - 1; j++) for (i = 1; i < N - 1; i++) { gx[j * N + i] = (Wf[j * N + i + 1] - Wf[j * N + i - 1]) * .5; gy[j * N + i] = -(Wf[(j + 1) * N + i] - Wf[(j - 1) * N + i]) * .5 }
+          function sg(arr, x, y) { var xi = Math.min(N - 2, Math.max(0, Math.floor(x))), yi = Math.min(N - 2, Math.max(0, Math.floor(y))), fx = x - xi, fy = y - yi
+            return (arr[yi * N + xi] * (1 - fx) + arr[yi * N + xi + 1] * fx) * (1 - fy) + (arr[(yi + 1) * N + xi] * (1 - fx) + arr[(yi + 1) * N + xi + 1] * fx) * fy }
+          var SC = .94 / N, H = .018, K = 7.5, out = []
+          function M(x, y) { return [(x - N / 2) * SC, -(y - N / 2) * SC] }
+          function nrm(x, y, z) { var l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l] }
+          function tri(a, b, c, na, nb, nc, want) {
+            var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]
+            var cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx
+            if (cx * want[0] + cy * want[1] + cz * want[2] < 0) { var t = b; b = c; c = t; t = nb; nb = nc; nc = t }
+            out.push(a[0], a[1], a[2], na[0], na[1], na[2], b[0], b[1], b[2], nb[0], nb[1], nb[2], c[0], c[1], c[2], nc[0], nc[1], nc[2])
+          }
+          function fn(x, y, sgn) { var g = sg(gx, x, y), h = sg(gy, x, y); return nrm(-g * K, -h * K, sgn) }
+          var cr = [[0, 0], [1, 0], [1, 1], [0, 1]], pts, v, e, a, b, t, k, p, q
+          for (j = 0; j < N - 1; j++) for (i = 0; i < N - 1; i++) {
+            var vals = [C[j * N + i], C[j * N + i + 1], C[(j + 1) * N + i + 1], C[(j + 1) * N + i]], ins = 0
+            for (k = 0; k < 4; k++) if (vals[k] >= .5) ins++
+            if (!ins) continue
+            pts = []
+            for (k = 0; k < 4; k++) {
+              a = vals[k]; b = vals[(k + 1) % 4]
+              if (a >= .5) pts.push([i + cr[k][0], j + cr[k][1], 0])
+              if ((a >= .5) !== (b >= .5)) { t = (.5 - a) / (b - a); pts.push([i + cr[k][0] + (cr[(k + 1) % 4][0] - cr[k][0]) * t, j + cr[k][1] + (cr[(k + 1) % 4][1] - cr[k][1]) * t, 1]) }
+            }
+            for (k = 1; k < pts.length - 1; k++) {
+              var tp = [pts[0], pts[k], pts[k + 1]], F3 = [], B3 = [], FN = [], BN = []
+              for (q = 0; q < 3; q++) { var m = M(tp[q][0], tp[q][1]); F3.push([m[0], m[1], H]); B3.push([m[0], m[1], -H]); FN.push(fn(tp[q][0], tp[q][1], 1)); BN.push(fn(tp[q][0], tp[q][1], -1)) }
+              tri(F3[0], F3[1], F3[2], FN[0], FN[1], FN[2], [0, 0, 1])
+              tri(B3[0], B3[1], B3[2], BN[0], BN[1], BN[2], [0, 0, -1])
+            }
+            for (k = 0; k < pts.length; k++) {
+              p = pts[k]; q = pts[(k + 1) % pts.length]
+              if (p[2] && q[2]) {
+                var mp = M(p[0], p[1]), mq = M(q[0], q[1]), wp = nrm(-sg(gx, p[0], p[1]), -sg(gy, p[0], p[1]), 0), wq = nrm(-sg(gx, q[0], q[1]), -sg(gy, q[0], q[1]), 0)
+                var wn = nrm(wp[0] + wq[0], wp[1] + wq[1], 0)
+                var P1 = [mp[0], mp[1], H], P2 = [mq[0], mq[1], H], P3 = [mq[0], mq[1], -H], P4 = [mp[0], mp[1], -H]
+                tri(P1, P2, P3, wp, wq, wq, wn); tri(P1, P3, P4, wp, wq, wp, wn)
+              }
+            }
+          }
+          gl = glc.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true })
+          if (!gl) { window.__glErr = "nogl"; return }
+          glc.width = glc.height = CV * DPR
+          glP = gl.createProgram(); gl.attachShader(glP, shd(gl.VERTEX_SHADER, VS)); gl.attachShader(glP, shd(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(glP)
+          if (!gl.getProgramParameter(glP, gl.LINK_STATUS)) throw new Error("link")
+          glBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, glBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW)
+          glN = out.length / 6; gl.useProgram(glP)
+          var la = gl.getAttribLocation(glP, "aP"), lb = gl.getAttribLocation(glP, "aN")
+          gl.enableVertexAttribArray(la); gl.vertexAttribPointer(la, 3, gl.FLOAT, false, 24, 0)
+          gl.enableVertexAttribArray(lb); gl.vertexAttribPointer(lb, 3, gl.FLOAT, false, 24, 12)
+          ;["uTh", "uBend", "uSc", "uF", "uK"].forEach(function (n) { glU[n] = gl.getUniformLocation(glP, n) })
+          gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.CULL_FACE)
+        } catch (err) { gl = null; window.__glErr = String(err && err.message || err); if (window.console) console.warn("glass gl off", err) }
+      }
+      function renderGL(th, bend) {
+        gl.viewport(0, 0, glc.width, glc.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT)
+        gl.uniform1f(glU.uTh, th * Math.PI / 180); gl.uniform1f(glU.uBend, bend / 70); gl.uniform1f(glU.uSc, 2 * SZ / CV); gl.uniform1f(glU.uF, 520 / SZ)
+        gl.uniform1f(glU.uK, .5); gl.cullFace(gl.FRONT); gl.drawArrays(gl.TRIANGLES, 0, glN)
+        gl.uniform1f(glU.uK, 1); gl.cullFace(gl.BACK); gl.drawArrays(gl.TRIANGLES, 0, glN)
+        cg.setTransform(DPR, 0, 0, DPR, 0, 0); cg.clearRect(0, 0, CV, CV); cg.drawImage(glc, 0, 0, CV, CV)
+      }
       function render(th, bend) {
+        if (!glTried && logoImg.complete && logoImg.naturalWidth) buildGL()
+        window.__glOn = !!gl; if (window.__force) { th = window.__force[0]; bend = window.__force[1] } if (gl) return renderGL(th, bend)
         if (!tile || !sil.length) return
         cg.setTransform(DPR, 0, 0, DPR, 0, 0); cg.clearRect(0, 0, CV, CV)
         var rad = th * Math.PI / 180, ct = Math.cos(rad), st = Math.sin(rad), f = 520, ds = SZ / C, sw = tile.width / C
@@ -90,7 +191,7 @@
           lx[mid + k] = lx[mid + k - 1] + Math.cos(ph) * ds; lz[mid + k] = lz[mid + k - 1] - Math.sin(ph) * ds
           lx[mid - k] = lx[mid - k + 1] - Math.cos(ph) * ds; lz[mid - k] = lz[mid - k + 1] - Math.sin(ph) * ds
         }
-        var TH = SZ * .2
+        var TH = SZ * .1
         function drawL(ctx, tex, zo) {
           for (i = 0; i <= C; i++) {
             var x0 = lx[i] !== undefined ? lx[i] : lx[C - 1] + ds * Math.cos(bend * Math.PI / 180), z0 = (lz[i] !== undefined ? lz[i] : lz[C - 1]) + zo
@@ -115,13 +216,13 @@
         drawL(wg, sil[0], -TH / 2); drawL(wg, sil[0], TH / 2)
         wg.globalCompositeOperation = "source-over"
         cg.globalAlpha = .8; drawL(cg, tile, zF)
-        cg.globalAlpha = Math.max(0, Math.min(1, (Math.abs(st) - .06) * 3)); cg.setTransform(1, 0, 0, 1, 0, 0); cg.drawImage(wk, 0, 0); cg.setTransform(DPR, 0, 0, DPR, 0, 0)
+        cg.globalAlpha = Math.max(0, Math.min(.5, (Math.abs(st) - .06) * 1.6)); cg.setTransform(1, 0, 0, 1, 0, 0); cg.drawImage(wk, 0, 0); cg.setTransform(DPR, 0, 0, DPR, 0, 0)
         cg.globalAlpha = .8; drawL(cg, tile, zN)
         cg.globalAlpha = 1
         cg.save(); cg.globalCompositeOperation = "source-atop"
-        var cx = CV / 2 + Math.sin(rad * 2) * CV * .34, gl = cg.createLinearGradient(cx - 34, 0, cx + 34, 0)
-        gl.addColorStop(0, "rgba(255,255,255,0)"); gl.addColorStop(.5, "rgba(255,255,255," + (.55 * (1 - Math.abs(ct) * .35)).toFixed(2) + ")"); gl.addColorStop(1, "rgba(255,255,255,0)")
-        cg.fillStyle = gl; cg.fillRect(0, 0, CV, CV)
+        var cx = CV / 2 + Math.sin(rad * 2) * CV * .34, glg = cg.createLinearGradient(cx - 34, 0, cx + 34, 0)
+        glg.addColorStop(0, "rgba(255,255,255,0)"); glg.addColorStop(.5, "rgba(255,255,255," + (.55 * (1 - Math.abs(ct) * .35)).toFixed(2) + ")"); glg.addColorStop(1, "rgba(255,255,255,0)")
+        cg.fillStyle = glg; cg.fillRect(0, 0, CV, CV)
         var c2 = CV / 2 + Math.sin(rad * 2 + 2.2) * CV * .3, g2 = cg.createLinearGradient(c2 - 9, 0, c2 + 9, 0)
         g2.addColorStop(0, "rgba(255,255,255,0)"); g2.addColorStop(.5, "rgba(255,255,255," + (.7 * (1 - Math.abs(ct) * .3)).toFixed(2) + ")"); g2.addColorStop(1, "rgba(255,255,255,0)")
         cg.fillStyle = g2; cg.fillRect(0, 0, CV, CV)
@@ -173,7 +274,7 @@
             var Lq = Math.round(W * .94), oq = (W - Lq) / 2
             sx.drawImage(logoImg, oq, oq, Lq, Lq); sx.globalCompositeOperation = "source-in"
             var m = Math.sin(Math.PI * q / (NL - 1)), gg = sx.createLinearGradient(0, 0, W, W)
-            var r1 = Math.round(250 - 70 * m), g1 = Math.round(250 - 72 * m), b1 = Math.round(252 - 72 * m)
+            var r1 = Math.round(255 - 120 * m), g1 = Math.round(255 - 112 * m), b1 = Math.round(255 - 105 * m)
             gg.addColorStop(0, "rgb(" + r1 + "," + g1 + "," + b1 + ")"); gg.addColorStop(1, "rgb(" + Math.round(r1 * .88) + "," + Math.round(g1 * .88) + "," + Math.round(b1 * .88) + ")")
             sx.fillStyle = gg; sx.fillRect(0, 0, W, W); sil.push(sc2)
           }
