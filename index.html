@@ -66,7 +66,7 @@
         setTimeout(function () { sp.style.transition = "opacity .25s"; sp.style.opacity = "0"; setTimeout(kill, 280) }, 250); return
       }
       // ---- 3D glass logo loader: flips 180deg every 0.5s, paper-like edge bend ----
-      var SZ = 96, CV = 230, DPR = Math.min(2, window.devicePixelRatio || 1)
+      var SZ = 124, CV = 300, DPR = Math.min(2, window.devicePixelRatio || 1)
       var stage = document.createElement("div")
       stage.style.cssText = "position:absolute;left:50%;top:50%;width:" + SZ + "px;height:" + SZ + "px;margin:-" + SZ / 2 + "px 0 0 -" + SZ / 2 + "px;pointer-events:none;will-change:transform,opacity"
       var cv = document.createElement("canvas"); cv.width = cv.height = Math.round(CV * DPR)
@@ -74,8 +74,10 @@
       stage.appendChild(cv); sp.appendChild(stage)
       var cg = cv.getContext("2d"), tile = null
       var C = 128
+      var NL = 20, sil = [], wk = document.createElement("canvas"), wg = wk.getContext("2d")
+      wk.width = wk.height = CV * DPR
       function render(th, bend) {
-        if (!tile) return
+        if (!tile || !sil.length) return
         cg.setTransform(DPR, 0, 0, DPR, 0, 0); cg.clearRect(0, 0, CV, CV)
         var rad = th * Math.PI / 180, ct = Math.cos(rad), st = Math.sin(rad), f = 520, ds = SZ / C, sw = tile.width / C
         var xs = [], hs = [], X = [], Z = [], k, i
@@ -88,18 +90,34 @@
           lx[mid + k] = lx[mid + k - 1] + Math.cos(ph) * ds; lz[mid + k] = lz[mid + k - 1] - Math.sin(ph) * ds
           lx[mid - k] = lx[mid - k + 1] - Math.cos(ph) * ds; lz[mid - k] = lz[mid - k + 1] - Math.sin(ph) * ds
         }
-        for (i = 0; i <= C; i++) {
-          var x0 = lx[i] !== undefined ? lx[i] : lx[C - 1] + ds * Math.cos(bend * Math.PI / 180), z0 = lz[i] !== undefined ? lz[i] : lz[C - 1]
-          var Xr = x0 * ct + z0 * st, Zr = -x0 * st + z0 * ct, sc = f / (f - Zr)
-          xs[i] = CV / 2 + Xr * sc; hs[i] = SZ * sc
+        var TH = SZ * .2
+        function drawL(ctx, tex, zo) {
+          for (i = 0; i <= C; i++) {
+            var x0 = lx[i] !== undefined ? lx[i] : lx[C - 1] + ds * Math.cos(bend * Math.PI / 180), z0 = (lz[i] !== undefined ? lz[i] : lz[C - 1]) + zo
+            var Xr = x0 * ct + z0 * st, Zr = -x0 * st + z0 * ct, sc = f / (f - Zr)
+            xs[i] = CV / 2 + Xr * sc; hs[i] = SZ * sc
+          }
+          for (i = 0; i < C; i++) {
+            var xa = Math.round(xs[i] * DPR) / DPR, xb = Math.round(xs[i + 1] * DPR) / DPR, w = xb - xa
+            if (w === 0) continue
+            var hh = (hs[i] + hs[i + 1]) / 2, left = Math.min(xa, xb), ww = Math.abs(w), top = Math.round((CV / 2 - hh / 2) * DPR) / DPR, ht = Math.round(hh * DPR) / DPR
+            if (w < 0) { ctx.save(); ctx.translate(left + ww, 0); ctx.scale(-1, 1); ctx.drawImage(tex, i * sw, 0, sw, tex.height, 0, top, ww, ht); ctx.restore() }
+            else ctx.drawImage(tex, i * sw, 0, sw, tex.height, left, top, ww, ht)
+          }
         }
-        for (i = 0; i < C; i++) {
-          var xa = Math.round(xs[i] * DPR) / DPR, xb = Math.round(xs[i + 1] * DPR) / DPR, w = xb - xa
-          if (w === 0) continue
-          var hh = (hs[i] + hs[i + 1]) / 2, left = Math.min(xa, xb), ww = Math.abs(w), top = Math.round((CV / 2 - hh / 2) * DPR) / DPR, ht = Math.round(hh * DPR) / DPR
-          if (w < 0) { cg.save(); cg.translate(left + ww, 0); cg.scale(-1, 1); cg.drawImage(tile, i * sw, 0, sw, tile.height, 0, top, ww, ht); cg.restore() }
-          else cg.drawImage(tile, i * sw, 0, sw, tile.height, left, top, ww, ht)
-        }
+        var nearF = ct >= 0 ? NL - 1 : 0, farF = ct >= 0 ? 0 : NL - 1, zN = (nearF / (NL - 1) - .5) * TH, zF = (farF / (NL - 1) - .5) * TH
+        wg.setTransform(DPR, 0, 0, DPR, 0, 0); wg.clearRect(0, 0, CV, CV); wg.globalCompositeOperation = "source-over"
+        var o2 = []
+        for (li = 0; li < NL; li++) o2.push(li)
+        if (ct < 0) o2.reverse()
+        for (var oi = 0; oi < NL; oi++) { li = o2[oi]; drawL(wg, sil[li], (li / (NL - 1) - .5) * TH) }
+        wg.globalCompositeOperation = "destination-out"
+        drawL(wg, sil[0], -TH / 2); drawL(wg, sil[0], TH / 2)
+        wg.globalCompositeOperation = "source-over"
+        cg.globalAlpha = .8; drawL(cg, tile, zF)
+        cg.globalAlpha = Math.max(0, Math.min(1, (Math.abs(st) - .06) * 3)); cg.setTransform(1, 0, 0, 1, 0, 0); cg.drawImage(wk, 0, 0); cg.setTransform(DPR, 0, 0, DPR, 0, 0)
+        cg.globalAlpha = .8; drawL(cg, tile, zN)
+        cg.globalAlpha = 1
         cg.save(); cg.globalCompositeOperation = "source-atop"
         var cx = CV / 2 + Math.sin(rad * 2) * CV * .34, gl = cg.createLinearGradient(cx - 34, 0, cx + 34, 0)
         gl.addColorStop(0, "rgba(255,255,255,0)"); gl.addColorStop(.5, "rgba(255,255,255," + (.55 * (1 - Math.abs(ct) * .35)).toFixed(2) + ")"); gl.addColorStop(1, "rgba(255,255,255,0)")
@@ -115,6 +133,7 @@
         var c = ""; try { c = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() } catch (e) {}
         return c || "#1f9d6a"
       }
+      var tileM = null
       var logoImg = new Image(); logoImg.src = "logo-mask.png?v=58"
       function paint() {
         var W = SZ * 3, c = document.createElement("canvas"); c.width = c.height = W
@@ -138,6 +157,26 @@
           r2.drawImage(m, 0, 0); r2.globalCompositeOperation = "destination-out"; r2.drawImage(m, -d, -d)
           r2.globalCompositeOperation = "source-in"; r2.fillStyle = "rgba(255,255,255,.45)"; r2.fillRect(0, 0, W, W)
           g.drawImage(rim2, 0, 0)
+        }
+        var cm = document.createElement("canvas"); cm.width = cm.height = W; var mx = cm.getContext("2d")
+        if (logoImg.complete && logoImg.naturalWidth) {
+          var L2 = Math.round(W * .94), o2 = (W - L2) / 2
+          mx.drawImage(logoImg, o2, o2, L2, L2); mx.globalCompositeOperation = "source-in"
+          mx.fillStyle = "rgba(225,240,255,.30)"; mx.fillRect(0, 0, W, W)
+          var rg = mx.createLinearGradient(0, 0, W, W); rg.addColorStop(0, "rgba(255,255,255,.55)"); rg.addColorStop(1, "rgba(200,225,255,.22)")
+          mx.fillStyle = rg; mx.fillRect(0, 0, W, W)
+        }
+        sil = []
+        if (logoImg.complete && logoImg.naturalWidth) {
+          for (var q = 0; q < NL; q++) {
+            var sc2 = document.createElement("canvas"); sc2.width = sc2.height = W; var sx = sc2.getContext("2d")
+            var Lq = Math.round(W * .94), oq = (W - Lq) / 2
+            sx.drawImage(logoImg, oq, oq, Lq, Lq); sx.globalCompositeOperation = "source-in"
+            var m = Math.sin(Math.PI * q / (NL - 1)), gg = sx.createLinearGradient(0, 0, W, W)
+            var r1 = Math.round(246 - 120 * m), g1 = Math.round(252 - 55 * m), b1 = Math.round(255 - 40 * m)
+            gg.addColorStop(0, "rgb(" + r1 + "," + g1 + "," + b1 + ")"); gg.addColorStop(1, "rgb(" + Math.round(r1 * .78) + "," + Math.round(g1 * .84) + "," + Math.round(b1 * .9) + ")")
+            sx.fillStyle = gg; sx.fillRect(0, 0, W, W); sil.push(sc2)
+          }
         }
         tile = c
       }
