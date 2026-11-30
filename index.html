@@ -66,7 +66,7 @@
         setTimeout(function () { sp.style.transition = "opacity .25s"; sp.style.opacity = "0"; setTimeout(kill, 280) }, 250); return
       }
       // ---- 3D glass logo loader: flips 180deg every 0.5s, paper-like edge bend ----
-      var SZ = 124, CV = 300, DPR = Math.min(2, window.devicePixelRatio || 1)
+      var SZ = 148, CV = 350, DPR = Math.min(2, window.devicePixelRatio || 1)
       var stage = document.createElement("div")
       stage.style.cssText = "position:absolute;left:50%;top:50%;width:" + SZ + "px;height:" + SZ + "px;margin:-" + SZ / 2 + "px 0 0 -" + SZ / 2 + "px;pointer-events:none;will-change:transform,opacity"
       var cv = document.createElement("canvas"); cv.width = cv.height = Math.round(CV * DPR)
@@ -173,8 +173,8 @@
             var Lq = Math.round(W * .94), oq = (W - Lq) / 2
             sx.drawImage(logoImg, oq, oq, Lq, Lq); sx.globalCompositeOperation = "source-in"
             var m = Math.sin(Math.PI * q / (NL - 1)), gg = sx.createLinearGradient(0, 0, W, W)
-            var r1 = Math.round(246 - 120 * m), g1 = Math.round(252 - 55 * m), b1 = Math.round(255 - 40 * m)
-            gg.addColorStop(0, "rgb(" + r1 + "," + g1 + "," + b1 + ")"); gg.addColorStop(1, "rgb(" + Math.round(r1 * .78) + "," + Math.round(g1 * .84) + "," + Math.round(b1 * .9) + ")")
+            var r1 = Math.round(250 - 70 * m), g1 = Math.round(250 - 72 * m), b1 = Math.round(252 - 72 * m)
+            gg.addColorStop(0, "rgb(" + r1 + "," + g1 + "," + b1 + ")"); gg.addColorStop(1, "rgb(" + Math.round(r1 * .88) + "," + Math.round(g1 * .88) + "," + Math.round(b1 * .88) + ")")
             sx.fillStyle = gg; sx.fillRect(0, 0, W, W); sil.push(sc2)
           }
         }
