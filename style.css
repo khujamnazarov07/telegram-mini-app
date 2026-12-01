@@ -2216,3 +2216,10 @@ html[data-theme] body .daily.dglass .hgstage:not(.tbs) .hgaura, html[data-theme]
 html .ngrid, html .ngrid:not(.open), html .ngrid.open { -webkit-mask-image: none !important; mask-image: none !important; }
 html .ngrid:not(.open) .name-card:nth-child(n+7):nth-child(-n+9) { -webkit-mask-image: linear-gradient(#000 60%, rgba(0,0,0,.6)) !important; mask-image: linear-gradient(#000 60%, rgba(0,0,0,.6)) !important; }
 html .ngrid:not(.open) .name-card:nth-child(n+10) { -webkit-mask-image: linear-gradient(rgba(0,0,0,.5), transparent 70%) !important; mask-image: linear-gradient(rgba(0,0,0,.5), transparent 70%) !important; }
+
+/* v221: onboarding - button follows content (not glued to the bottom edge), gender chosen once (wheel only) */
+body.onb #onb { min-height: 0; padding-top: 18px; }
+body.onb .obbody { flex: 0 0 auto; }
+body.onb .obbody.mid { justify-content: flex-start; padding-top: 3vh; gap: 20px; }
+body.onb .obnext { margin-top: 20px; }
+body.onb #themeOpts .srows > .srow:first-child { display: none; }
