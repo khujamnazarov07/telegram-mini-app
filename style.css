@@ -2223,3 +2223,6 @@ body.onb .obbody { flex: 0 0 auto; }
 body.onb .obbody.mid { justify-content: flex-start; padding-top: 3vh; gap: 20px; }
 body.onb .obnext { margin-top: 20px; }
 body.onb #themeOpts .srows > .srow:first-child { display: none; }
+
+/* v222: segments that touch a divider wall on the right fill with a square end (no little triangle gaps at 99%); only the bar's last segment keeps the round end */
+.dwq .wqbar .wqs:not(:last-child) i { border-start-end-radius: 0 !important; border-end-end-radius: 0 !important; }
