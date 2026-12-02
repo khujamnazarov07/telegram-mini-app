@@ -2913,8 +2913,8 @@
     if (!free && ds.todayDone) draft = target
     if (free) {
       var pc = Math.min(100, Math.floor(draft * 100 / target))
-      return '<div class="dbar dwq dfree"><div class="wqbw"><div class="wqbar"><span class="wqs a-c one"><i id="dFill" style="width:' + pc + '%"></i><em id="dEm">' + draft + "</em></span></div></div>" +
-        '<div class="wqtot"><span class="wqg">' + esc(tr("done_n")) + ' <b id="dDone">' + draft + "</b></span></div></div>"
+      return '<div class="dbar dwq dfree"><div class="wqbw"><div class="wqbar"><span class="wqs a-c one"><i id="dFill" style="width:' + pc + '%"></i><em id="dEm">' + (ds.count || 0) + "</em></span></div></div>" +
+        '<div class="wqtot"><span class="wqg">' + esc(tr("done_n")) + ' <b id="dDone">' + (ds.count || 0) + "</b></span></div></div>"
     }
     var owed = Math.max(0, ds.owedDays || 0), td = todayStr(), cl = ds.clDate === td ? Math.max(0, ds.cl || 0) : 0, N = cl + 1 + owed, f = Math.min(target, draft), pct = Math.min(100, draft * 100 / target)
     var seg = "", chips = "", dots = "", i, lab = N <= 8
@@ -2942,17 +2942,14 @@
       '<span class="wqg wr">' + esc(tr("left_n")) + ' <b id="dLeft">' + Math.max(0, target - draft) + "</b></span></div></div>"
   }
   function hgStats(full) {
-    var ds = S.daily
+    var ds = S.daily, fr = full && ds.mode !== "free"
     var d = document.getElementById("dDone"), l = document.getElementById("dLeft")
     var tt = document.getElementById("dTot"); if (tt) tt.textContent = ds.count || 0
-    if (d) d.textContent = ds.draft || 0
-    var em = document.getElementById("dEm"); if (em) em.textContent = ds.mode === "free" ? (ds.draft || 0) : Math.min(ds.target, ds.draft || 0) + "/" + fmtNum(ds.target)
-    if (l) l.textContent = Math.max(0, ds.target - (ds.draft || 0))
+    if (d) d.textContent = ds.mode === "free" ? (ds.count || 0) : fr ? ds.target : (ds.draft || 0)
+    var em = document.getElementById("dEm"); if (em) em.textContent = ds.mode === "free" ? (ds.count || 0) : fr ? fmtNum(ds.target) + "/" + fmtNum(ds.target) : Math.min(ds.target, ds.draft || 0) + "/" + fmtNum(ds.target)
+    if (l) l.textContent = fr ? 0 : Math.max(0, ds.target - (ds.draft || 0))
     var f = document.getElementById("dFill")
-    if (f) {
-      f.style.width = (full ? 100 : Math.min(100, Math.floor((ds.draft || 0) * 100 / ds.target))) + "%"
-      if (full) setTimeout(function () { var g = document.getElementById("dFill"); if (g && S.daily) g.style.width = Math.min(100, Math.floor((S.daily.draft || 0) * 100 / S.daily.target)) + "%" }, 1100)
-    }
+    if (f) f.style.width = (full ? 100 : Math.min(100, Math.floor((ds.draft || 0) * 100 / ds.target))) + "%"
   }
 
   // ---- 6 xonali "soat" tanlagich: 000,000 (har bir raqam vertikal g'ildirak)
@@ -3035,7 +3032,7 @@
       '<div class="tbring"><svg viewBox="0 0 150 150"><defs><linearGradient id="tbl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#46d7ff"/><stop offset="1" stop-color="#b07cff"/></linearGradient></defs>' +
       '<circle cx="75" cy="75" r="62" fill="rgba(5,13,36,.45)" stroke="rgba(255,255,255,.14)" stroke-width="7"/>' +
       '<circle id="tbarc" cx="75" cy="75" r="62" fill="none" stroke="url(#tbl)" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + (C * pct).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 75 75)"/></svg>' +
-      '<div class="tbnum"><b id="tbn">' + (ds.draft || 0) + '</b><span>/ ' + fmtNum(ds.target) + "</span></div></div>"
+      '<div class="tbnum"><b id="tbn">' + (ds.mode === "free" ? (ds.count || 0) : (ds.draft || 0)) + '</b><span>' + (ds.mode === "free" ? "\u221e" : "/ " + fmtNum(ds.target)) + "</span></div></div>"
   }
   function tbDraw() {
     var svg = document.getElementById("tbsvg"); if (!svg) return
@@ -3059,7 +3056,7 @@
   function tbTap(cycles) {
     var ds = S.daily, stg = document.getElementById("hgstage")
     var n = document.getElementById("tbn"), arc = document.getElementById("tbarc")
-    if (n) n.textContent = cycles > 0 ? ds.target : (ds.draft || 0)
+    if (n) n.textContent = ds.mode === "free" ? (ds.count || 0) : cycles > 0 ? ds.target : (ds.draft || 0)
     if (arc) { var C = 2 * Math.PI * 62, pc = cycles > 0 ? 1 : Math.min(1, (ds.draft || 0) / ds.target); arc.setAttribute("stroke-dasharray", (C * pc).toFixed(1) + " " + C.toFixed(1)) }
     if (stg) {
       var pl = document.createElement("b"); pl.className = "tbp"; pl.textContent = "+" + (ds.step || 1); stg.appendChild(pl)
