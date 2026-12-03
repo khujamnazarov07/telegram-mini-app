@@ -1095,7 +1095,7 @@
       f.x += Math.sign(d) * 30 * dt / 1000
       f.by = sec % 2; f.la = sec % 2 ? "mid" : "down"; f.ra = sec % 2 ? "down" : "mid"
       if (Math.abs(d) < 3) f.at = f.dur
-    } else if (a === "wave") { f.face = "happy"; f.ra = sec % 2 ? "up" : "up2"; if (f.at < 60) petBub(tr("pet_hi"), 2000); if (PET.intro2 && f.at > 2300) { PET.intro2 = 0; petGo("heart", 3400); return } }
+    } else if (a === "wave") { f.face = "happy"; f.ra = sec % 2 ? "up" : "up2"; if (f.at < 60) petBub(tr("pn_hi").replace("{p}", pnGet()), 2200); if (PET.intro2 && f.at > 2300) { PET.intro2 = 0; petGo("heart", 3400); return } }
     else if (a === "heart") { f.face = "happy"; f.la = "heart"; f.ra = "down"; f.by = f.at > 500 && sec % 4 === 0 ? 1 : 0; if (f.at > 2700) { f.la = "down"; f.face = "n" } }
     else if (a === "grab") { f.face = "o" }
     else if (a === "fall") {
@@ -1562,6 +1562,19 @@
     wdn_eff_qor: "Qor uchqunlari|Қор учқунлари|Снежные искры|Snow sparks", wdn_eff_halqa: "Nurli halqa|Нурли ҳалқа|Светлое кольцо|Light ring"
   }
   Object.keys(WDT).forEach(function (k) { TXT[k] = WDT[k] })
+  var PNT = {
+    pn_lbl: "Robotcha ismi|Роботча исми|Имя робота|Robot's name|اسم الروبوت|Robotun adı|Nama robot|机器人的名字|रोबोट का नाम|Nombre del robot",
+    pn_ph: "Masalan: Nurcha|Масалан: Нурча|Например: Нурча|e.g. Nurcha|مثال: نورتشا|Örn: Nurcha|Contoh: Nurcha|例如：小光|जैसे: नूरचा|Ej.: Nurcha",
+    pn_hi: "Salom! Men {p}|Салом! Мен {p}|Привет! Я {p}|Hi! I'm {p}|مرحبًا! أنا {p}|Merhaba! Ben {p}|Halo! Aku {p}|你好！我是{p}|नमस्ते! मैं {p} हूँ|¡Hola! Soy {p}",
+    pn_wait: "sizni kutyapti|сизни кутяпти|ждёт вас|is waiting for you|ينتظرك|sizi bekliyor|menunggumu|在等你|आपका इंतज़ार कर रहा है|te está esperando",
+    pn_hint: "Eslatmalarda ham shu ism ishlatiladi|Эслатмаларда ҳам шу исм ишлатилади|Это имя будет и в напоминаниях|This name is used in reminders too|يُستخدم هذا الاسم في التذكيرات أيضًا|Bu ad hatırlatmalarda da kullanılır|Nama ini juga dipakai di pengingat|提醒中也会使用这个名字|यही नाम रिमाइंडर में भी दिखेगा|Este nombre también aparece en los recordatorios",
+    pn_ok: "Ism saqlandi|Исм сақланди|Имя сохранено|Name saved|تم حفظ الاسم|Ad kaydedildi|Nama disimpan|名字已保存|नाम सहेजा गया|Nombre guardado"
+  }
+  Object.keys(PNT).forEach(function (k) { TXT[k] = PNT[k] })
+  function pnClean(v) { return String(v || "").replace(/[<>&"'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, 14) }
+  function pnGet() { return pnClean(S.pn) || tr("pet_t") }
+  function pnHint(v) { var n = pnClean(v) || tr("pet_t"); return "\u00AB" + esc(n) + " " + esc(tr("pn_wait")) + "\u00BB \u00B7 " + esc(tr("pn_hint")) }
+
   var WDC = [["head", "wd_h", "school"], ["outfit", "wd_o", "checkroom"], ["acc", "wd_a", "visibility"], ["fx", "wd_f", "auto_awesome"]]
   var WDI = [
     ["doppi_oq", "head", 0, '<svg viewBox="0 0 40 40"><path d="M8 26 Q20 14 32 26 L30 30 Q20 26 10 30 Z" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.2"/><path d="M14 24 Q20 20 26 24" fill="none" stroke="#10B981" stroke-width="1.5"/></svg>'],
@@ -1677,8 +1690,24 @@
   }
   function wdPaint() { var el = document.getElementById("wd"); if (el) el.innerHTML = wdInner(); var bl = document.querySelector("#wdbal b"); if (bl) bl.textContent = jrS().nur }
   function robotHtml() {
-    return '<div class="shead wds"><button class="btn small back circ" data-act="moreBack" aria-label="back">' + ic("arrow_back") + "</button><h1>" + ic("checkroom") + " " + esc(tr("jr_shop")) + '</h1><div class="wdnur" id="wdbal">' + ic("star") + "<b>" + jrS().nur + '</b></div></div><div class="wd" id="wd">' + wdInner() + "</div>"
+    return '<div class="shead wds"><button class="btn small back circ" data-act="moreBack" aria-label="back">' + ic("arrow_back") + "</button><h1>" + ic("checkroom") + " " + esc(tr("jr_shop")) + '</h1><div class="wdnur" id="wdbal">' + ic("star") + "<b>" + jrS().nur + '</b></div></div>' +
+      '<div class="card pnc" id="pnc"><span class="pnav">' + ic("smart_toy") + '</span><div class="pnb"><small>' + esc(tr("pn_lbl")) + '</small><input id="pnIn" type="text" maxlength="14" value="' + esc(pnClean(S.pn)) + '" placeholder="' + esc(tr("pn_ph")) + '" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></div><button class="pnsv" id="pnsv" data-act="pnSave" aria-label="save" disabled>' + ic("check") + '</button></div><p class="pnh" id="pnh">' + pnHint(S.pn) + '</p><div class="wd" id="wd">' + wdInner() + "</div>"
   }
+  function pnSave() {
+    var el = document.getElementById("pnIn"); if (!el) return
+    var v = pnClean(el.value); el.value = v
+    if (v === pnClean(S.pn)) return
+    S.pn = v; save(); syncPrefs(); haptic("medium"); toast(tr("pn_ok"))
+    var b = document.getElementById("pnsv"); if (b) b.disabled = true
+    var h = document.getElementById("pnh"); if (h) h.innerHTML = pnHint(v)
+  }
+  document.addEventListener("input", function (e) {
+    var t = e.target; if (!t || t.id !== "pnIn") return
+    var b = document.getElementById("pnsv"), h = document.getElementById("pnh")
+    if (b) b.disabled = pnClean(t.value) === pnClean(S.pn)
+    if (h) h.innerHTML = pnHint(t.value)
+  })
+  document.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && e.target.id === "pnIn") { e.preventDefault(); e.target.blur(); pnSave() } })
   function wdAct() {
     var j = jrS(), u = wdU(), it = u.sel ? wdItem(u.sel) : null
     if (!it) return
@@ -5776,6 +5805,7 @@
     else if (act === "stDev") { clearTimeout(ST.devT); ST.dev++; ST.devT = setTimeout(function () { ST.dev = 0 }, 1500); if (ST.dev >= 5) { ST.dev = 0; U.tab = "more"; U.more = "pmx"; render(); window.scrollTo(0, 0) } }
     else if (act === "dview") { S.dview = v; save(); render() }
     else if (act === "fxt") { S.fx = S.fx === false; save(); fxLoop(); render() }
+    else if (act === "pnSave") pnSave()
     else if (act === "petT") { S.pet = S.pet === false; save(); petApply(); render() }
     else if (act === "dglass") { if (!isPrem()) pToast(tr("pm_need")); else { S.dglass = !S.dglass; save(); render() } }
     else if (act === "qbg") { if (isPrem()) { S.qbg = +v; save(); render() } }
@@ -6119,8 +6149,8 @@
     clearTimeout(spT)
     spT = setTimeout(function () {
       var ds = S.daily || {}
-      var p = { initData: tg.initData, lang: S.lang === "uz_new" ? "uz" : (S.lang || "uz"), tz: -new Date().getTimezoneOffset(), remind: S.remind === false ? 0 : 1, mode: ds.mode || "", done: ds.todayDone ? 1 : 0, owed: ds.owedDays || 0, date: ds.lastCheckedDate || "", rm: rmGet(), prem: (S.premium || pmObj().on) ? 2 : (trLeft() > 0 ? 1 : 0) }
-      var k = JSON.stringify([p.lang, p.tz, p.remind, p.mode, p.done, p.owed, p.date, p.rm, p.prem])
+      var p = { initData: tg.initData, lang: S.lang === "uz_new" ? "uz" : (S.lang || "uz"), tz: -new Date().getTimezoneOffset(), remind: S.remind === false ? 0 : 1, mode: ds.mode || "", done: ds.todayDone ? 1 : 0, owed: ds.owedDays || 0, date: ds.lastCheckedDate || "", rm: rmGet(), prem: (S.premium || pmObj().on) ? 2 : (trLeft() > 0 ? 1 : 0), pn: pnClean(S.pn) }
+      var k = JSON.stringify([p.lang, p.tz, p.remind, p.mode, p.done, p.owed, p.date, p.rm, p.prem, p.pn])
       if (k === spLast) return
       spLast = k
       try { fetch(u.replace(/\/$/, "") + "/sync", { method: "POST", body: JSON.stringify(p), keepalive: true }).catch(function () { spLast = "" }) } catch (e) {}

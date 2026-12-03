@@ -2226,3 +2226,17 @@ body.onb #themeOpts .srows > .srow:first-child { display: none; }
 
 /* v222: segments that touch a divider wall on the right fill with a square end (no little triangle gaps at 99%); only the bar's last segment keeps the round end */
 .dwq .wqbar .wqs:not(:last-child) i { border-start-end-radius: 0 !important; border-end-end-radius: 0 !important; }
+
+/* v224: robot name card (Garderob) */
+.pnc { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 0 0 6px; border-radius: 20px; }
+.pnav { flex: none; width: 44px; height: 44px; border-radius: 15px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent); color: var(--accent); }
+.pnav .msi { font-size: 26px; font-variation-settings: "FILL" 1; }
+.pnb { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.pnb small { font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--muted, var(--text)); opacity: .7; }
+.pnb input { width: 100%; box-sizing: border-box; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 19px; font-weight: 800; padding: 2px 0; min-width: 0; caret-color: var(--accent); }
+.pnb input::placeholder { color: var(--text); opacity: .32; font-weight: 600; }
+.pnsv { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--accent); color: var(--accent-text, #fff); transition: transform .2s, opacity .2s; cursor: pointer; }
+.pnsv .msi { font-size: 24px; }
+.pnsv:disabled { opacity: .28; transform: scale(.9); cursor: default; }
+.pnc:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+.pnh { margin: 0 6px 12px; font-size: 12px; line-height: 1.35; opacity: .72; text-align: center; }
