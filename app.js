@@ -1862,15 +1862,14 @@
   function viewHomePanel() {
     var w = wq(); wqRoll()
     var lay = S.hlay === "list" ? "list" : "grid"
-    return '<div class="hpanel"><div class="hptg" role="group"><button data-act="hlay" data-v="grid" class="' + (lay === "grid" ? "on" : "") + '" aria-label="grid">' + ic("grid_view") + '</button><button data-act="hlay" data-v="list" class="' + (lay === "list" ? "on" : "") + '" aria-label="list">' + ic("view_list") + "</button></div>" +
-      '<div class="hpg ' + lay + '"><button class="hikrow hcard" data-act="hikmat"><span id="hph" class="hph2" aria-label="' + esc(tr("hikmat")) + '"><span></span><span></span></span>' + ic("chevron_right") + "</button>" +
+    return '<div class="hpanel"><div class="hpg hps">' +
+      '<button class="hikrow hcard" data-act="hikmat"><span id="hph" class="hph2" aria-label="' + esc(tr("hikmat")) + '"><span></span><span></span></span>' + ic("chevron_right") + "</button>" +
       '<button class="hikrow hcard wqc' + (w.on && !w.fin ? " act" : "") + '" data-act="waqOpen"><span class="hct"><b>' + ic("bedtime") + " " + esc(tr("waq_s")) + "</b></span>" + ic("chevron_right") + "</button>" +
       '<button class="hikrow hcard jrcard" data-act="jrOpen"><span class="hct"><b>' + ic("local_fire_department") + " " + esc(tr("jr_t")) + "</b><small>" + jrStreak() + " " + esc(tr("jr_days")) + " \u00b7 " + jrCnt() + '/3</small><span class="jrmini"><i class="' + (jrDay().a ? "on" : "") + '"></i><i class="' + (jrDay().z ? "on" : "") + '"></i><i class="' + (jrDay().g ? "on" : "") + '"></i></span></span>' + ic("chevron_right") + "</button>" +
-      '<button class="hikrow hcard mncard" data-act="mnOpenPage"><span class="hct"><b>' + ic("favorite") + " " + esc(tr("mn_t")) + "</b><small>" + esc(tr("mn_sub")) + "</small></span>" + ic(isPrem() ? "chevron_right" : "lock") + "</button></div>" +
-      '<div class="hpgm"><div class="hpgh"><i></i><span class="hpl">' + ic("sports_esports") + " " + esc(tr("gm_t")) + '</span><i></i></div><div class="hpgb"><div class="hpg ' + lay + '">' +
+      '<button class="hikrow hcard mncard" data-act="mnOpenPage"><span class="hct"><b>' + ic("favorite") + " " + esc(tr("mn_t")) + "</b><small>" + esc(tr("mn_sub")) + "</small></span>" + ic(isPrem() ? "chevron_right" : "lock") + "</button>" +
       '<button class="hikrow hcard wgcard" data-act="wgOpen"><span class="hct"><b>' + ic("extension") + " " + esc(tr("wg_t")) + "</b><small>" + (wgS().lv + 1) + " / 40</small></span>" + ic("chevron_right") + "</button>" +
       '<button class="hikrow hcard mmcard" data-act="mmOpen"><span class="hct"><b>' + ic("psychology") + " " + esc(tr("mm_t")) + "</b><small>" + esc(tr("mm_sub")) + "</small></span>" + ic(isPrem() ? "chevron_right" : "lock") + "</button>" +
-      '<button class="hikrow hcard achcard" data-act="achOpen"><span class="hct"><b>' + ic("military_tech") + " " + esc(tr("ac_t")) + "</b><small>" + achDone() + "/" + ACH.length + (achClaimable() ? " \u00b7 +" + achClaimable() : "") + "</small></span>" + ic(isPrem() ? "chevron_right" : "lock") + "</button>" + "</div></div></div></div>"
+      '<button class="hikrow hcard achcard" data-act="achOpen"><span class="hct"><b>' + ic("military_tech") + " " + esc(tr("ac_t")) + "</b><small>" + achDone() + "/" + ACH.length + (achClaimable() ? " \u00b7 +" + achClaimable() : "") + "</small></span>" + ic(isPrem() ? "chevron_right" : "lock") + "</button>" + "</div></div>"
   }
   // ===== KUN PANELI + KIRISH ZANJIRI (bonus, medallar, konfeti) =====
   var KPT = {
@@ -1929,8 +1928,8 @@
     var left = 3 - cnt, ttl = cnt >= 3 ? tr("kp_all") : tr("kp_left").replace("{n}", left)
     return '<section class="kp">' +
       '<div class="card kpstrip"><div class="kpfire"><span>' + ic("local_fire_department") + "</span><b>" + l.st + '</b></div><div class="kpwk">' + wd + "</div></div>" +
-      '<div class="card kpnm"><button class="kpnmb" data-act="jrQ" data-v="a"><span class="kpnt"><small>' + esc(tr("kp_ni")) + "</small><b>" + (ni + 1) + ". " + esc(nm.t) + "</b>" + (mn ? "<em>" + esc(mn) + "</em>" : "") + '</span><span class="ar">' + esc(nm.a) + '</span></button><button class="kpsh" data-act="shareName" data-v="' + (ni + 1) + '" aria-label="Share">' + ic("share") + "</button></div>" +
-      '<div class="kprow"><div class="card kpq"><div class="kpqh"><small>' + esc(tr("kp_q")) + '</small><button class="kpmini" data-act="kpQo" aria-label="' + esc(tr("kp_oth")) + '">' + ic("refresh") + '</button><button class="kpmini" data-act="kpQSh" aria-label="Share">' + ic("share") + '</button></div><button class="kpqb" data-act="kpQOpen"><b>' + esc(qd.title) + "</b><p>" + esc(qd.body) + "</p></button></div>" +
+      '<div class="kpcar"><div class="card kpnm"><button class="kpnmb" data-act="jrQ" data-v="a"><span class="kpnt"><small>' + esc(tr("kp_ni")) + "</small><b>" + (ni + 1) + ". " + esc(nm.t) + "</b>" + (mn ? "<em>" + esc(mn) + "</em>" : "") + '</span><span class="ar">' + esc(nm.a) + '</span></button><button class="kpsh" data-act="shareName" data-v="' + (ni + 1) + '" aria-label="Share">' + ic("share") + "</button></div>" +
+      '<div class="card kpq"><div class="kpqh"><small>' + esc(tr("kp_q")) + '</small><button class="kpmini" data-act="kpQo" aria-label="' + esc(tr("kp_oth")) + '">' + ic("refresh") + '</button><button class="kpmini" data-act="kpQSh" aria-label="Share">' + ic("share") + '</button></div><button class="kpqb" data-act="kpQOpen"><b>' + esc(qd.title) + "</b><p>" + esc(qd.body) + "</p></button></div>" +
       '<button class="card kptk' + (cnt >= 3 ? " ok" : "") + '" data-act="jrOpen"><span class="kptr">' + ic(cnt >= 3 ? "task_alt" : "checklist") + "</span><span class=\"kptt\"><small>" + esc(tr("kp_tk")) + "</small><b>" + esc(ttl) + "</b><em>" + esc(tr("kp_cnt").replace("{n}", cnt)) + "</em></span></button></div></section>"
   }
   function kpConfetti() {
@@ -1963,6 +1962,7 @@
       '<button class="btn primary block" data-act="kpOk">' + esc(tr("kp_ok")) + "</button></div>"
     document.body.appendChild(el)
     requestAnimationFrame(function () { el.classList.add("on") })
+    try { fxModal(el) } catch (e) {}
     if (p.m) kpConfetti(); else haptic("light")
   }
   function kpClose() {
@@ -1970,6 +1970,56 @@
     var el = document.getElementById("kpm")
     if (el) { el.classList.remove("on"); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el) }, 260) }
     haptic("light")
+  }
+  // ===== GSAP + Lenis (+ React Bits uslubidagi effektlar: CountUp, BlurText) =====
+  var FX = { lenis: null, intro: false, tried: 0 }
+  function fxOk() { return !!window.gsap && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) }
+  function fxScrollable(n) {
+    while (n && n !== document.body && n.nodeType === 1) {
+      var o = getComputedStyle(n).overflowY
+      if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight + 1) return true
+      n = n.parentNode
+    }
+    return false
+  }
+  function fxLenis() {
+    if (FX.lenis || !window.Lenis || !fxOk()) return
+    if (!(window.matchMedia && matchMedia("(hover: hover) and (pointer: fine)").matches)) return
+    try {
+      FX.lenis = new window.Lenis({ duration: 1.05, smoothWheel: true, syncTouch: false, prevent: function (node) { return fxScrollable(node) } })
+      if (window.gsap && gsap.ticker) { gsap.ticker.add(function (t) { FX.lenis.raf(t * 1000) }); gsap.ticker.lagSmoothing(0) }
+      else { var f = function (t) { FX.lenis.raf(t); requestAnimationFrame(f) }; requestAnimationFrame(f) }
+    } catch (e) { FX.lenis = null }
+  }
+  function fxCount(el, to, dur) {
+    if (!el || !fxOk()) return
+    var tn = el.firstChild; if (!tn || tn.nodeType !== 3) return
+    var pre = tn.nodeValue.replace(/[0-9]+/, "#"), o = { v: 0 }
+    gsap.to(o, { v: to, duration: dur || 1, ease: "power2.out", onUpdate: function () { tn.nodeValue = pre.replace("#", Math.round(o.v)) }, onComplete: function () { tn.nodeValue = pre.replace("#", to) } })
+  }
+  function fxBlur(el) {
+    if (!el || !fxOk()) return
+    var txt = el.textContent, words = txt.split(" "), i
+    el.setAttribute("aria-label", txt); el.textContent = ""
+    for (i = 0; i < words.length; i++) {
+      var sp = document.createElement("span"); sp.textContent = words[i] + (i < words.length - 1 ? "\u00a0" : ""); sp.style.display = "inline-block"; sp.setAttribute("aria-hidden", "true"); el.appendChild(sp)
+    }
+    gsap.fromTo(el.children, { opacity: 0, y: -10, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: .55, ease: "power3.out", stagger: .07, clearProps: "filter,transform,opacity" })
+  }
+  function fxModal(el) {
+    if (!fxOk()) return
+    fxCount(el.querySelector(".kpnr"), (kpLg().pend || {}).n || 0, 1.1)
+    fxBlur(el.querySelector("h3"))
+  }
+  function fxAfter() {
+    if (!window.gsap && FX.tried < 20) { FX.tried++; setTimeout(fxAfter, 400); return }
+    fxLenis()
+    if (FX.intro || !fxOk() || U.tab !== "names" || U.detail || document.body.classList.contains("onb")) return
+    var t = document.querySelectorAll(".kp .kpstrip, .kpcar > *, #ngrid .name-card:nth-child(-n+6), .hps > *")
+    if (!t.length) return
+    FX.intro = true
+    gsap.fromTo(t, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .55, ease: "power3.out", stagger: .04, clearProps: "opacity,transform,visibility" })
+    fxCount(document.querySelector(".kpfire b"), (kpLg().st || 0), .9)
   }
   // umumiy soat: 99 hisobi va header g'ildiraklari bir ritmda (barmoq tegsa to'xtaydi, qo'yilgach 3s dan keyin boshidan)
   var CLK = { tc: 0, block: 0 }
@@ -4065,6 +4115,7 @@
     }
     hpStart(); phStart(); nhStart(); tbInit(); mediaInit(); themeInit(); hswInit(); mdInit(); hlStart()
     nsUpdate()
+    try { fxAfter() } catch (e) {}
     fxLayout()
     miniSync()
     if (U.tab === "more" && U.more === "settings") gText()
