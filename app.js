@@ -1907,6 +1907,16 @@
   }
   function kpDayNo() { var d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5) }
   function kpQIdx() { var n = D.quotes.length; return ((kpDayNo() + (U.kpQo || 0)) % n + n) % n }
+  var KPW = 0
+  function kpMeanWait() {
+    if (KPW) return
+    KPW = 1
+    var n = 0, t = setInterval(function () {
+      n++
+      if (n > 12 || U.tab !== "names" || U.detail) { clearInterval(t); KPW = 0; return }
+      if (meaningOf(jrName() + 1)) { clearInterval(t); KPW = 0; if (!U.q && U.nf === "all") render() }
+    }, 500)
+  }
   function kpView() {
     var l = kpLg(), j = jrS(), ni = jrName(), nm = D.names[ni], qi = kpQIdx(), qd = quoteData(qi), cnt = jrCnt(), i, wd = ""
     var now = new Date(), dow = (now.getDay() + 6) % 7, INI = ["D", "S", "C", "P", "J", "S", "Y"], lc = S.lang === "uz_kr" || S.lang === "uz_new" ? "uz" : (S.lang || "uz")
@@ -1915,12 +1925,13 @@
       var lb = S.lang === "uz" ? INI[i] : dt.toLocaleDateString(lc, { weekday: "narrow" })
       wd += '<div class="kpd' + (on ? " on" : "") + (i === dow ? " now" : "") + (i > dow ? " fut" : "") + '"><i>' + (on ? ic("check") : "") + "</i><small>" + esc(lb) + "</small></div>"
     }
+    var mn = meaningOf(ni + 1); if (!mn) kpMeanWait()
     var left = 3 - cnt, ttl = cnt >= 3 ? tr("kp_all") : tr("kp_left").replace("{n}", left)
     return '<section class="kp">' +
-      '<div class="card kpstrip"><div class="kpfire"><span>' + ic("local_fire_department") + "</span><b>" + l.st + "</b><small>" + esc(tr("jr_days")) + '</small></div><div class="kpwk">' + wd + "</div></div>" +
-      '<div class="card kpnm"><button class="kpnmb" data-act="jrQ" data-v="a"><small><i></i>' + esc(tr("kp_ni")) + '</small><span class="ar">' + esc(nm.a) + "</span><b>" + (ni + 1) + ". " + esc(nm.t) + "</b><em>" + esc(meaningOf(ni + 1)) + '</em></button><button class="kpsh" data-act="shareName" data-v="' + (ni + 1) + '" aria-label="Share">' + ic("share") + "</button></div>" +
-      '<div class="kprow"><div class="card kpq"><button class="kpqb" data-act="kpQOpen"><small>' + esc(tr("kp_q")) + "</small><b>" + esc(qd.title) + "</b><p>" + esc(qd.body) + '</p></button><div class="kpqa"><button class="kpmini" data-act="kpQo">' + ic("refresh") + "<span>" + esc(tr("kp_oth")) + '</span></button><button class="kpmini ic" data-act="kpQSh" aria-label="Share">' + ic("share") + "</button></div></div>" +
-      '<button class="card kptk' + (cnt >= 3 ? " ok" : "") + '" data-act="jrOpen"><span class="kptr">' + ic(cnt >= 3 ? "task_alt" : "checklist") + "</span><small>" + esc(tr("kp_tk")) + "</small><b>" + esc(ttl) + "</b><em>" + esc(tr("kp_cnt").replace("{n}", cnt)) + "</em></button></div></section>"
+      '<div class="card kpstrip"><div class="kpfire"><span>' + ic("local_fire_department") + "</span><b>" + l.st + '</b></div><div class="kpwk">' + wd + "</div></div>" +
+      '<div class="card kpnm"><button class="kpnmb" data-act="jrQ" data-v="a"><span class="kpnt"><small>' + esc(tr("kp_ni")) + "</small><b>" + (ni + 1) + ". " + esc(nm.t) + "</b>" + (mn ? "<em>" + esc(mn) + "</em>" : "") + '</span><span class="ar">' + esc(nm.a) + '</span></button><button class="kpsh" data-act="shareName" data-v="' + (ni + 1) + '" aria-label="Share">' + ic("share") + "</button></div>" +
+      '<div class="kprow"><div class="card kpq"><div class="kpqh"><small>' + esc(tr("kp_q")) + '</small><button class="kpmini" data-act="kpQo" aria-label="' + esc(tr("kp_oth")) + '">' + ic("refresh") + '</button><button class="kpmini" data-act="kpQSh" aria-label="Share">' + ic("share") + '</button></div><button class="kpqb" data-act="kpQOpen"><b>' + esc(qd.title) + "</b><p>" + esc(qd.body) + "</p></button></div>" +
+      '<button class="card kptk' + (cnt >= 3 ? " ok" : "") + '" data-act="jrOpen"><span class="kptr">' + ic(cnt >= 3 ? "task_alt" : "checklist") + "</span><span class=\"kptt\"><small>" + esc(tr("kp_tk")) + "</small><b>" + esc(ttl) + "</b><em>" + esc(tr("kp_cnt").replace("{n}", cnt)) + "</em></span></button></div></section>"
   }
   function kpConfetti() {
     haptic("medium")
