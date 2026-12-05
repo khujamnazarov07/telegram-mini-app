@@ -665,7 +665,7 @@
     return '<div class="nhead"><div class="nh-t"><span class="nh-ic">' + ic("menu_book") + '</span><div class="nh-x"><b>' + esc(tr("nav_names")) + '</b><small>' + esc(tr("nh_sub")).replace("{n}", '<i id="nhn" class="nhn">99</i>') + '</small></div></div>' +
       '<div id="sbox" class="sbox' + (U.q ? " has" : "") + '"><input id="q" class="search" type="search" autocomplete="off" aria-label="' + esc(tr("search")) + '" value="' + esc(U.q) + '">' +
       '<div id="ph" class="ph" aria-hidden="true"><span></span><span></span></div>' +
-      '<button class="sgo" data-act="sgo" aria-label="' + esc(tr("search")) + '">' + ic("search") + "</button></div></div>" + fl +
+      '<button class="sgo" data-act="sgo" aria-label="' + esc(tr("search")) + '">' + ic("search") + "</button></div></div>" + (searching ? "" : kpView()) + fl +
       '<div id="ngrid" class="ngrid' + (open ? " open" : "") + '"><div id="grid">' + nameCards(filterNames()) + "</div></div>" +
       '<button id="ntog" class="btn block moodtog" data-act="namesToggle"' + (searching ? " hidden" : "") + ">" + ic(U.namesOpen ? "expand_less" : "expand_more") + " <span>" + esc(tr(U.namesOpen ? "mood_less" : "mood_all")) + "</span></button>" +
       viewHomePanel()
@@ -1826,7 +1826,7 @@
   }
   // ---- Yutuqlar (premium)
   var ACH = [["s", 3, 10, "local_fire_department"], ["s", 7, 30, "local_fire_department"], ["s", 30, 100, "local_fire_department"], ["c", 10, 20, "layers"], ["c", 50, 60, "layers"], ["c", 99, 200, "layers"], ["w", 10, 20, "extension"], ["w", 40, 100, "extension"], ["m", 10, 30, "psychology"]]
-  function achVal(k) { return k === "s" ? Math.max(jrS().bs || 0, jrS().st || 0) : k === "c" ? jrS().cards.length : k === "w" ? wgS().lv : (S.mm && S.mm.t) | 0 }
+  function achVal(k) { return k === "s" ? Math.max(jrS().bs || 0, jrS().st || 0, kpLg().best || 0) : k === "c" ? jrS().cards.length : k === "w" ? wgS().lv : (S.mm && S.mm.t) | 0 }
   function achDone() { var n = 0; for (var i = 0; i < ACH.length; i++) if (achVal(ACH[i][0]) >= ACH[i][1]) n++; return n }
   function achClaimable() { var n = 0, c = S.ach || {}; for (var i = 0; i < ACH.length; i++) if (achVal(ACH[i][0]) >= ACH[i][1] && !c[i]) n++; return n }
   function viewAch() {
@@ -1871,6 +1871,94 @@
       '<button class="hikrow hcard wgcard" data-act="wgOpen"><span class="hct"><b>' + ic("extension") + " " + esc(tr("wg_t")) + "</b><small>" + (wgS().lv + 1) + " / 40</small></span>" + ic("chevron_right") + "</button>" +
       '<button class="hikrow hcard mmcard" data-act="mmOpen"><span class="hct"><b>' + ic("psychology") + " " + esc(tr("mm_t")) + "</b><small>" + esc(tr("mm_sub")) + "</small></span>" + ic(isPrem() ? "chevron_right" : "lock") + "</button>" +
       '<button class="hikrow hcard achcard" data-act="achOpen"><span class="hct"><b>' + ic("military_tech") + " " + esc(tr("ac_t")) + "</b><small>" + achDone() + "/" + ACH.length + (achClaimable() ? " \u00b7 +" + achClaimable() : "") + "</small></span>" + ic(isPrem() ? "chevron_right" : "lock") + "</button>" + "</div></div></div></div>"
+  }
+  // ===== KUN PANELI + KIRISH ZANJIRI (bonus, medallar, konfeti) =====
+  var KPT = {
+    kp_ni: "Kun ismi|Кун исми|Имя дня|Name of the day|اسم اليوم|Günün ismi|Nama hari ini|今日之名|आज का नाम|Nombre del día",
+    kp_q: "Kun iqtibosi|Кун иқтибоси|Цитата дня|Quote of the day|اقتباس اليوم|Günün sözü|Kutipan hari ini|今日箴言|आज का उद्धरण|Cita del día",
+    kp_tk: "Kun vazifasi|Кун вазифаси|Задание дня|Daily task|مهمة اليوم|Günün görevi|Tugas harian|每日任务|आज का कार्य|Tarea del día",
+    kp_oth: "Boshqa|Бошқа|Другая|Another|أخرى|Başka|Lainnya|换一条|दूसरा|Otra",
+    kp_left: "{n} ta vazifa qoldi|{n} та вазифа қолди|Осталось заданий: {n}|{n} tasks left|متبقي {n} مهام|{n} görev kaldı|Sisa {n} tugas|还剩{n}项任务|{n} कार्य बाकी|Quedan {n} tareas",
+    kp_all: "Hammasi bajarildi|Ҳаммаси бажарилди|Всё выполнено|All done|تم إنجاز الكل|Hepsi tamam|Semua selesai|全部完成|सब पूरा हुआ|Todo hecho",
+    kp_cnt: "{n}/3 bajarildi|{n}/3 бажарилди|Выполнено {n}/3|{n}/3 done|أُنجز {n}/3|{n}/3 tamamlandı|{n}/3 selesai|已完成 {n}/3|{n}/3 पूरा|{n}/3 hecho",
+    kp_bt: "Kunlik bonus|Кунлик бонус|Ежедневный бонус|Daily bonus|المكافأة اليومية|Günlük bonus|Bonus harian|每日奖励|दैनिक बोनस|Bono diario",
+    kp_nr: "nur|нур|света|nur|نور|nur|nur|光|नूर|nur",
+    kp_ok: "Davom etish|Давом этиш|Продолжить|Continue|متابعة|Devam|Lanjut|继续|जारी रखें|Continuar",
+    kp_med: "{n} kunlik medal!|{n} кунлик медал!|Медаль за {n} дней!|{n}-day medal!|ميدالية {n} يومًا!|{n} günlük madalya!|Medali {n} hari!|{n}天勋章！|{n} दिन का पदक!|¡Medalla de {n} días!",
+    kp_pr: "Seriya himoyasi sizni saqlab qoldi|Серия ҳимояси сизни сақлади|Защита серии сохранила вашу серию|Streak shield saved your streak|حماية السلسلة أنقذت سلسلتك|Seri koruması serinizi kurtardı|Perisai seri menyelamatkan seri Anda|连续保护挽救了你的记录|स्ट्रीक सुरक्षा ने आपकी सीरीज़ बचा ली|El escudo salvó tu racha"
+  }
+  Object.keys(KPT).forEach(function (k) { TXT[k] = KPT[k] })
+  function kpLg() { var l = S.d3_lg; if (!l) l = S.d3_lg = { last: "", st: 0, best: 0, days: {}, pr: "", pend: null }; if (!l.days) l.days = {}; return l }
+  function kpTouch() {
+    var l = kpLg(), t = todayStr()
+    if (l.last === t) return
+    var prot = false
+    if (l.last === jrKey(-1)) l.st++
+    else if (l.last === jrKey(-2) && l.st > 0 && isPrem() && l.pr !== t.slice(0, 7)) { l.st++; l.pr = t.slice(0, 7); l.days[jrKey(-1)] = 2; prot = true }
+    else l.st = 1
+    l.last = t; l.days[t] = 1
+    if (l.st > l.best) l.best = l.st
+    var ks = Object.keys(l.days).sort(); while (ks.length > 21) delete l.days[ks.shift()]
+    var n = l.st % 30 === 0 ? 50 : l.st % 7 === 0 ? 10 : 5
+    var m = (l.st === 7 || l.st === 30 || l.st === 100) ? l.st : 0
+    jrS().nur += n
+    l.pend = { n: n, st: l.st, m: m, pr: prot ? 1 : 0 }
+    save()
+  }
+  function kpDayNo() { var d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5) }
+  function kpQIdx() { var n = D.quotes.length; return ((kpDayNo() + (U.kpQo || 0)) % n + n) % n }
+  function kpView() {
+    var l = kpLg(), j = jrS(), ni = jrName(), nm = D.names[ni], qi = kpQIdx(), qd = quoteData(qi), cnt = jrCnt(), i, wd = ""
+    var now = new Date(), dow = (now.getDay() + 6) % 7, INI = ["D", "S", "C", "P", "J", "S", "Y"], lc = S.lang === "uz_kr" || S.lang === "uz_new" ? "uz" : (S.lang || "uz")
+    for (i = 0; i < 7; i++) {
+      var k = jrKey(i - dow), dd = j.d[k], on = l.days[k] || (dd && (dd.a + dd.z + dd.g) > 0), dt = new Date(); dt.setDate(dt.getDate() + i - dow)
+      var lb = S.lang === "uz" ? INI[i] : dt.toLocaleDateString(lc, { weekday: "narrow" })
+      wd += '<div class="kpd' + (on ? " on" : "") + (i === dow ? " now" : "") + (i > dow ? " fut" : "") + '"><i>' + (on ? ic("check") : "") + "</i><small>" + esc(lb) + "</small></div>"
+    }
+    var left = 3 - cnt, ttl = cnt >= 3 ? tr("kp_all") : tr("kp_left").replace("{n}", left)
+    return '<section class="kp">' +
+      '<div class="card kpstrip"><div class="kpfire"><span>' + ic("local_fire_department") + "</span><b>" + l.st + "</b><small>" + esc(tr("jr_days")) + '</small></div><div class="kpwk">' + wd + "</div></div>" +
+      '<div class="card kpnm"><button class="kpnmb" data-act="jrQ" data-v="a"><small><i></i>' + esc(tr("kp_ni")) + '</small><span class="ar">' + esc(nm.a) + "</span><b>" + (ni + 1) + ". " + esc(nm.t) + "</b><em>" + esc(meaningOf(ni + 1)) + '</em></button><button class="kpsh" data-act="shareName" data-v="' + (ni + 1) + '" aria-label="Share">' + ic("share") + "</button></div>" +
+      '<div class="kprow"><div class="card kpq"><button class="kpqb" data-act="kpQOpen"><small>' + esc(tr("kp_q")) + "</small><b>" + esc(qd.title) + "</b><p>" + esc(qd.body) + '</p></button><div class="kpqa"><button class="kpmini" data-act="kpQo">' + ic("refresh") + "<span>" + esc(tr("kp_oth")) + '</span></button><button class="kpmini ic" data-act="kpQSh" aria-label="Share">' + ic("share") + "</button></div></div>" +
+      '<button class="card kptk' + (cnt >= 3 ? " ok" : "") + '" data-act="jrOpen"><span class="kptr">' + ic(cnt >= 3 ? "task_alt" : "checklist") + "</span><small>" + esc(tr("kp_tk")) + "</small><b>" + esc(ttl) + "</b><em>" + esc(tr("kp_cnt").replace("{n}", cnt)) + "</em></button></div></section>"
+  }
+  function kpConfetti() {
+    haptic("medium")
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    var c = document.createElement("canvas"), w = window.innerWidth, h = window.innerHeight
+    c.className = "kpcf"; c.width = w; c.height = h; document.body.appendChild(c)
+    var x = c.getContext("2d"), P = [], i, CL = ["#e6c35c", "#f3dc8c", "#c9a23a", "#2f9e77", "#6fd3a8"], t0 = performance.now()
+    for (i = 0; i < 110; i++) P.push({ x: Math.random() * w, y: -20 - Math.random() * h * .4, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 3.5, r: Math.random() * 6.28, vr: (Math.random() - .5) * .3, w: 5 + Math.random() * 5, h: 9 + Math.random() * 7, c: CL[i % CL.length] })
+    function step(ts) {
+      var e = ts - t0
+      x.clearRect(0, 0, w, h)
+      if (e > 2600 || !c.parentNode) { if (c.parentNode) c.parentNode.removeChild(c); return }
+      x.globalAlpha = e > 1900 ? Math.max(0, 1 - (e - 1900) / 700) : 1
+      for (var q = 0; q < P.length; q++) { var p = P[q]; p.x += p.vx; p.y += p.vy; p.vy += .05; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.scale(1, Math.abs(Math.cos(p.r * 1.7)) + .15); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore() }
+      requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  }
+  function kpMedal(n) {
+    return '<div class="kpmd"><svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="kpg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c2"/><stop offset=".45" stop-color="#e6c35c"/><stop offset="1" stop-color="#a9801f"/></linearGradient><linearGradient id="kpg2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f9e77"/><stop offset="1" stop-color="#0f5c43"/></linearGradient></defs><circle cx="60" cy="60" r="54" fill="url(#kpg1)"/><circle cx="60" cy="60" r="44" fill="url(#kpg2)"/><circle cx="60" cy="60" r="44" fill="none" stroke="#fff3c2" stroke-opacity=".6" stroke-width="2"/><text x="60" y="' + (n > 99 ? 72 : 74) + '" text-anchor="middle" font-size="' + (n > 99 ? 34 : 40) + '" font-weight="800" fill="#fff3c2" font-family="system-ui,sans-serif">' + n + "</text></svg></div>"
+  }
+  function kpModal() {
+    var l = kpLg(), p = l.pend
+    if (!p || document.getElementById("kpm") || document.body.classList.contains("onb") || !S.lang) return
+    var el = document.createElement("div")
+    el.id = "kpm"; el.className = "kpm"
+    el.innerHTML = '<div class="kpmc">' + (p.m ? kpMedal(p.m) + "<h3>" + esc(tr("kp_med").replace("{n}", p.m)) + "</h3>" : '<span class="kpgi">' + ic("redeem") + "</span><h3>" + esc(tr("kp_bt")) + "</h3>") +
+      '<div class="kpnr">+' + p.n + " <span>" + esc(tr("kp_nr")) + '</span></div><p><b>' + p.st + "</b> " + esc(tr("jr_days")) + "</p>" + (p.pr ? '<p class="kppr">' + ic("shield") + " " + esc(tr("kp_pr")) + "</p>" : "") +
+      '<button class="btn primary block" data-act="kpOk">' + esc(tr("kp_ok")) + "</button></div>"
+    document.body.appendChild(el)
+    requestAnimationFrame(function () { el.classList.add("on") })
+    if (p.m) kpConfetti(); else haptic("light")
+  }
+  function kpClose() {
+    var l = kpLg(); l.pend = null; save()
+    var el = document.getElementById("kpm")
+    if (el) { el.classList.remove("on"); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el) }, 260) }
+    haptic("light")
   }
   // umumiy soat: 99 hisobi va header g'ildiraklari bir ritmda (barmoq tegsa to'xtaydi, qo'yilgach 3s dan keyin boshidan)
   var CLK = { tc: 0, block: 0 }
@@ -5913,6 +6001,10 @@
       var url = "https://t.me/share/url?url=" + encodeURIComponent("https://t.me/" + CFG.BOT) + "&text=" + encodeURIComponent(d.share)
       openTg(url)
     }
+    else if (act === "kpQo") { U.kpQo = (U.kpQo || 0) + 1; haptic("light"); render() }
+    else if (act === "kpQOpen") { U.tab = "more"; U.more = "quote"; U.quoteIdx = kpQIdx(); U.hikBack = true; render(); window.scrollTo(0, 0) }
+    else if (act === "kpQSh") { openTg("https://t.me/share/url?url=" + encodeURIComponent("https://t.me/" + CFG.BOT) + "&text=" + encodeURIComponent(quoteData(kpQIdx()).share + "\n\n@" + CFG.BOT)) }
+    else if (act === "kpOk") { kpClose() }
     else if (act === "shareName") {
       var sn = parseInt(v, 10), nd = D.names[sn - 1]
       openTg("https://t.me/share/url?url=" + encodeURIComponent("https://t.me/" + CFG.BOT) + "&text=" + encodeURIComponent("✨ " + sn + ". " + nd.a + " — " + nd.t + "\n🤖 @" + CFG.BOT))
@@ -6099,7 +6191,9 @@
   try { if (new URLSearchParams(location.search).get("go") === "help") { U.tab = "more"; U.more = "help" } } catch (e) {}
   audInit()
   applyTheme()
+  try { kpTouch() } catch (e) {}
   render()
+  setTimeout(function () { try { kpModal() } catch (e) {} }, 700)
   window.__asmoReady = true
   var lastHit = 0
   function rmGet() {

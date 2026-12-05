@@ -2240,3 +2240,65 @@ body.onb #themeOpts .srows > .srow:first-child { display: none; }
 .pnsv:disabled { opacity: .28; transform: scale(.9); cursor: default; }
 .pnc:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
 .pnh { margin: 0 6px 12px; font-size: 12px; line-height: 1.35; opacity: .72; text-align: center; }
+
+/* v225: kun paneli + kirish zanjiri */
+.kp { display: grid; gap: 10px; margin: 0 0 14px; }
+.kp .card { padding: 0; }
+.kpstrip { display: flex; align-items: center; gap: 10px; padding: 10px 12px !important; }
+.kpfire { display: grid; justify-items: center; gap: 0; min-width: 56px; color: #ffa51f; line-height: 1.05; }
+.kpfire .msi { font-size: 26px; font-variation-settings: "FILL" 1; }
+.kpfire b { font-size: 19px; color: var(--text); }
+.kpfire small { font-size: 10px; color: var(--hint); font-weight: 700; text-align: center; }
+.kpwk { display: flex; flex: 1; justify-content: space-between; gap: 2px; }
+.kpd { display: grid; justify-items: center; gap: 4px; flex: 1; }
+.kpd i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; border: 1.5px solid var(--line); background: color-mix(in srgb, var(--hint) 12%, transparent); color: #fff; }
+.kpd i .msi { font-size: 16px; font-weight: 700; }
+.kpd.on i { background: linear-gradient(135deg, #f3dc8c, #c9a23a); border-color: #d9b64a; box-shadow: 0 0 10px color-mix(in srgb, #e6c35c 45%, transparent); }
+.kpd.now i { box-shadow: 0 0 0 3px color-mix(in srgb, #e6c35c 38%, transparent); border-color: #d9b64a; animation: kppulse 2.4s ease-in-out infinite; }
+.kpd.fut i { opacity: .5; }
+.kpd small { color: var(--hint); font-size: 10px; font-weight: 700; text-transform: uppercase; }
+@keyframes kppulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, #e6c35c 12%, transparent); } }
+.kpnm { position: relative; border: 1.5px solid transparent !important; background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(135deg, #e6c35c, #2f9e77 60%, #e6c35c) border-box !important; }
+.kpnmb { display: grid; gap: 2px; width: 100%; padding: 14px 52px 14px 16px; text-align: start; }
+.kpnmb small { display: flex; align-items: center; gap: 6px; color: #b8932a; font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.kpnmb small i { width: 6px; height: 6px; border-radius: 50%; background: #e6c35c; }
+.kpnmb .ar { font-size: 34px; line-height: 1.5; color: var(--text); }
+.kpnmb b { font-size: 17px; }
+.kpnmb em { font-style: normal; color: var(--hint); font-size: 13.5px; line-height: 1.5; letter-spacing: -.01em; }
+.kpsh { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, #e6c35c 18%, transparent); color: #b8932a; }
+.kprow { display: grid; grid-template-columns: 1.35fr 1fr; gap: 10px; }
+.kpq { display: grid; align-content: space-between; min-width: 0; }
+.kpqb { display: grid; gap: 4px; padding: 12px 12px 6px; text-align: start; }
+.kpqb small, .kptk small { color: var(--hint); font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.kpqb b { font-size: 14px; }
+.kpqb p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--hint); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.kpqa { display: flex; gap: 6px; padding: 4px 10px 10px; }
+.kpmini { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: color-mix(in srgb, var(--hint) 12%, transparent); color: var(--text); }
+.kpmini .msi { font-size: 17px; }
+.kpmini.ic { padding: 0; width: 34px; justify-content: center; margin-inline-start: auto; }
+.kptk { display: grid; align-content: center; justify-items: start; gap: 4px; padding: 12px; text-align: start; }
+.kptr { width: 40px; height: 40px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.kptr .msi { font-size: 24px; }
+.kptk b { font-size: 14px; line-height: 1.3; }
+.kptk em { font-style: normal; font-size: 12px; color: var(--hint); }
+.kptk.ok { border-color: #d9b64a !important; }
+.kptk.ok .kptr { background: linear-gradient(135deg, #f3dc8c, #c9a23a); color: #fff; }
+.kpm { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 24px; background: rgba(8, 14, 11, .55); opacity: 0; transition: opacity .25s; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.kpm.on { opacity: 1; }
+.kpmc { width: min(340px, 100%); display: grid; justify-items: center; gap: 8px; text-align: center; padding: 26px 22px 20px; border-radius: 28px; background: var(--card); border: 1.5px solid #d9b64a; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); transform: translateY(24px) scale(.92); transition: transform .45s cubic-bezier(.2, 1.3, .3, 1); }
+.kpm.on .kpmc { transform: none; }
+.kpmc h3 { margin: 4px 0 0; font-size: 20px; }
+.kpmc p { margin: 0; color: var(--hint); font-size: 14px; }
+.kpmc p b { color: var(--text); font-size: 18px; }
+.kpmc .kppr { color: var(--accent); display: flex; gap: 6px; align-items: center; font-weight: 700; }
+.kpmc .btn { margin-top: 10px; }
+.kpgi { width: 72px; height: 72px; border-radius: 24px; display: grid; place-items: center; background: linear-gradient(135deg, #f3dc8c, #c9a23a); color: #fff; animation: kpgift .9s cubic-bezier(.2, 1.4, .3, 1) both; }
+.kpgi .msi { font-size: 40px; font-variation-settings: "FILL" 1; }
+.kpnr { font-size: 40px; font-weight: 800; line-height: 1.1; color: #b8932a; }
+.kpnr span { font-size: 16px; font-weight: 700; color: var(--hint); }
+.kpmd { width: 118px; height: 118px; perspective: 600px; filter: drop-shadow(0 8px 14px rgba(160, 120, 20, .4)); }
+.kpmd svg { width: 100%; height: 100%; animation: kpspin 3.6s ease-in-out infinite; }
+@keyframes kpspin { 0%, 100% { transform: rotateY(-22deg); } 50% { transform: rotateY(22deg); } }
+@keyframes kpgift { from { transform: scale(.3) rotate(-14deg); opacity: 0; } }
+.kpcf { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 9100; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .kpd.now i, .kpmd svg, .kpgi { animation: none; } .kpmc { transition: none; } }
